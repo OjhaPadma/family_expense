@@ -197,10 +197,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(memberNamesProvider);

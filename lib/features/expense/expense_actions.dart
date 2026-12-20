@@ -89,10 +89,27 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     required String payer,
     required String currency,
     required bool mine,
+    Color? categoryColor,
+    bool showDate = false,
   }) {
+    final tileColor = categoryColor ?? Theme.of(context).colorScheme.primary;
     final tile = ListTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: tileColor.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(Icons.receipt_long, size: 20, color: tileColor),
+      ),
       title: Text(expense.note ?? category ?? 'Uncategorized'),
-      subtitle: Text('${category ?? 'Uncategorized'} · $payer'),
+      subtitle: Text(
+        '${category ?? 'Uncategorized'} · $payer'
+        '${showDate ? ' · ${formatDayHeader(expense.spentOn)}' : ''}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: Text(
         '$currency ${formatAmount(expense.amount)}',
         style: const TextStyle(
@@ -145,11 +162,12 @@ class DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(
         formatDayHeader(day),
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

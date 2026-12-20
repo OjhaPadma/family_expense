@@ -118,10 +118,7 @@ class _AddIncomeScreenState extends ConsumerState<AddIncomeScreen> {
       borderRadius: BorderRadius.all(Radius.circular(40)),
     );
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_editing ? 'Edit Income' : 'Add Income'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: Text(_editing ? 'Edit Income' : 'Add Income')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(

@@ -73,7 +73,6 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        backgroundColor: Colors.orangeAccent,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -155,7 +154,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                       )
                     : Text(
                         creating ? 'Create family' : 'Join family',
-                        style: const TextStyle(color: Colors.orangeAccent),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
               ),
             ],

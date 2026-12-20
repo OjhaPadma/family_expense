@@ -82,10 +82,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final categories = ref.watch(categoryTotalsProvider(_key));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reports'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: const Text('Reports')),
       body: RefreshIndicator(
         onRefresh: () async => _reloadAll(),
         child: ListView(
@@ -428,8 +425,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       BarChartRodData(
                         toY: points[i].total.toDouble(),
                         color: points[i].month == _month
-                            ? Colors.orangeAccent
-                            : Colors.orange.shade200,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.35),
                         width: _trendMonths == 6 ? 22 : 12,
                         borderRadius: BorderRadius.circular(3),
                       ),
@@ -501,12 +500,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       for (var i = 0; i < points.length; i++)
                         FlSpot((i + 1).toDouble(), points[i].total.toDouble()),
                     ],
-                    color: Colors.orangeAccent,
+                    color: Theme.of(context).colorScheme.primary,
                     barWidth: 2,
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: Colors.orangeAccent.withValues(alpha: 0.15),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.15),
                     ),
                   ),
                 ],

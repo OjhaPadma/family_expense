@@ -115,7 +115,6 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
           style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        backgroundColor: Colors.orangeAccent,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -197,10 +196,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save, color: Colors.orangeAccent),
+                    : Icon(
+                        Icons.save,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                 label: Text(
                   _editing ? 'Save Changes' : 'Save Expense',
-                  style: const TextStyle(color: Colors.orangeAccent),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
                 onPressed: _saving ? null : _save,
               ),

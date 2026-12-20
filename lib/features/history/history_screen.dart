@@ -241,10 +241,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     ); // keep it loaded for the picker
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('History'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: const Text('History')),
       body: Column(
         children: [
           Padding(
