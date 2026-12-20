@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/dates.dart';
+import '../../core/money.dart';
+import '../../core/undo_delete.dart';
+import 'expense.dart';
+import 'expense_repository.dart';
+
+/// Edit and delete behaviour shared by every screen that lists expenses (Home
+/// and History). Add it to a `ConsumerState` and implement [expensesChanged] to
+/// refresh that screen's data.
+mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  /// Expenses the user deleted. They are hidden at once; the real delete runs
+  /// after the undo window. An id stays here after a successful delete because
+  /// Realtime cannot filter DELETE events by family, so a live feed may not drop
+  /// the row by itself.
+  final hidden = <String>{};
+
+  /// Called after an expense was edited or deleted, so the screen reloads.
+  void expensesChanged();
+
+  Future<bool> confirmDelete() =>
+      confirmDeleteDialog(context, title: 'Delete this expense?');
+
+  /// Hides [id] now and deletes it for real unless the user taps Undo within
+  /// 5 seconds. If the app closes during that window, nothing is deleted.
+  void deleteWithUndo(String id) {
+    final repo = ref.read(expenseRepositoryProvider);
+    setState(() => hidden.add(id));
+    deleteAfterUndoWindow(
+      ScaffoldMessenger.of(context),
+      deletedText: 'Expense deleted',
+      failureText: 'Could not delete the expense. Try again.',
+      delete: () => repo.delete(id),
+      onUndo: () => setState(() => hidden.remove(id)),
+      onDeleted: expensesChanged,
+      isMounted: () => mounted,
+    );
+  }
+
+  Future<void> editExpense(Expense e) async {
+    final saved = await context.push<bool>('/expenses/${e.id}/edit');
+    if (saved == true && mounted) {
+      expensesChanged();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Expense updated')));
+    }
+  }
+
+  /// Long-press menu: an alternative to swiping, usable with a screen reader.
+  Future<void> showExpenseActions(Expense e) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Edit'),
+              onTap: () => Navigator.pop(ctx, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete),
+              title: const Text('Delete'),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') {
+      await editExpense(e);
+    } else if (action == 'delete' && await confirmDelete()) {
+      deleteWithUndo(e.id);
+    }
+  }
+
+  /// One expense row. Only the payer ([mine]) can edit or delete it; row
+  /// security enforces that on the server too.
+  Widget expenseTile(
+    BuildContext context, {
+    required Expense expense,
+    required String? category,
+    required String payer,
+    required String currency,
+    required bool mine,
+  }) {
+    final tile = ListTile(
+      title: Text(expense.note ?? category ?? 'Uncategorized'),
+      subtitle: Text('${category ?? 'Uncategorized'} · $payer'),
+      trailing: Text(
+        '$currency ${formatAmount(expense.amount)}',
+        style: const TextStyle(
+          fontFeatures: tabularFigures,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onTap: mine ? () => editExpense(expense) : null,
+      onLongPress: mine ? () => showExpenseActions(expense) : null,
+    );
+    if (!mine) return tile;
+    return Dismissible(
+      key: ValueKey(expense.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: Theme.of(context).colorScheme.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      confirmDismiss: (_) => confirmDelete(),
+      onDismissed: (_) => deleteWithUndo(expense.id),
+      child: tile,
+    );
+  }
+}
+
+/// Flattens expenses (already ordered by day) into day headers ([DateTime])
+/// followed by that day's [Expense]s.
+List<Object> groupByDay(List<Expense> expenses) {
+  final items = <Object>[];
+  DateTime? current;
+  for (final e in expenses) {
+    if (current != e.spentOn) {
+      current = e.spentOn;
+      items.add(current);
+    }
+    items.add(e);
+  }
+  return items;
+}
+
+/// The grey day header above a group of expenses.
+class DayHeader extends StatelessWidget {
+  const DayHeader(this.day, {super.key});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(
+        formatDayHeader(day),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
