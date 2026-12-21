@@ -2,68 +2,132 @@
 
 [![CI](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml/badge.svg)](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml) ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter) ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-A shared expense, income and budget tracker for one household. Every family member sees every entry in real time; only the person who added an entry can change it. Built with Flutter and Riverpod on a Supabase backend, with no application server.
+A shared expense tracker for a household. Everyone in the family adds expenses
+and income to one ledger and sees the same totals, budget and reports.
 
-## Highlights
-
-- **Real-time family sharing:** create a family, invite members with an 8-character code, and see new expenses appear live through Supabase Realtime.
-- **Security in the database:** Postgres row-level security on every table, plus `security definer` functions for joining a family and changing currency. The app ships only the publishable key.
-- **Money done right:** amounts are `numeric(12,2)` in Postgres and every total, percentage, balance and budget figure is calculated in SQL, so Dart never does floating-point money maths.
-- **Tested:** 137 automated unit and widget tests, including a 130% large-text test on a small phone that fails on any layout overflow. CI runs analyze and tests on every push.
+Built with Flutter and Supabase (no application server). State management is
+Riverpod and navigation is go_router.
 
 ## Features
 
-| Area | What you can do |
-|---|---|
-| Expenses | Add, edit and delete with category, note and date; 5-second undo on delete; payer-only edits |
-| History | Search by note or category, multi-select categories, date presets or a custom range, four sort orders, paging |
-| Home | Month picker, income, spent, saved or overspent, budget progress, latest 5 expenses |
-| Reports | By category (pie), by person (bars), month by month (6 or 12 months), day by day (line); tap through to filtered history; text lists beside every chart for screen readers |
-| Budgets | One monthly family budget with amber (90%) and red (over 100%) alerts |
-| Income | Salary, freelance, business, gift, interest or a custom source; savings shown on Home and Reports |
-| Settings | Display name, family members and invites, light/dark/system theme, family currency (admin only), sign out |
+- **Family accounts:** sign up with email and password, create a family or join
+  one with an 8-character invite code.
+- **Expenses:** add, edit and delete with a category, note and date. Only the
+  person who added an entry can change it. Deleting has a 5-second Undo.
+- **Income:** record income by source (Salary, Freelance, Business, Gift,
+  Interest, Other) and see savings for the month.
+- **Home dashboard:** month picker, income, spending, savings, budget progress
+  and the latest expenses grouped by day.
+- **History:** search, category and date filters, sorting and paging.
+- **Monthly budget:** one shared budget per month, with in-app warnings at 90%
+  and when it is exceeded.
+- **Reports:** spending by category (donut), by person, month by month and day
+  by day. Charts link through to a pre-filtered History.
+- **Settings:** display name, family members, invite code, light/dark/system
+  theme, and the family currency (admin only).
+- **Live updates:** the expense feed uses Supabase Realtime.
 
-## Architecture
+The UI follows a Stitch design (green theme, Poppins and Recursive fonts).
 
-```
-Screen (ConsumerWidget) -> Riverpod provider -> Repository -> Supabase (auth / tables / RPC / Realtime)
-```
+Not in this version: receipts, push notifications, offline use, recurring
+expenses, CSV export, settling up, app lock and per-category budgets.
 
-- `lib/app/`: router (go_router with a tested redirect function), four-tab shell, theme
-- `lib/core/`: shared error mapping, money formatting, amount validation, dates
-- `lib/features/<feature>/`: each feature owns its model, repository, providers and screens; repositories are the only code that talks to Supabase
-- `supabase/migrations/`: schema, row-level security policies and SQL functions
-- `docs/`: product requirements, system design, Flutter and Supabase guides, implementation summary
+## Documentation
 
-| Layer | Choice |
-|---|---|
-| UI | Flutter, Material 3, fl_chart |
-| State | Riverpod 3 |
-| Navigation | go_router (StatefulShellRoute) |
-| Backend | Supabase: Auth, Postgres, RLS, SQL functions, Realtime |
-| Config | envied (keys kept out of git) |
-| CI | GitHub Actions: analyze and test |
+| Document | What it covers |
+| --- | --- |
+| [User guide](docs/07-user-guide.md) | Step-by-step guide for family members |
+| [V1 implementation summary](docs/06-v1-implementation-summary.md) | What is built, the database, decisions, testing, pending work |
+| [System design](docs/01-system-design-guide.md) | Architecture, data model, open decisions |
+| [Flutter guide](docs/02-flutter-implementation-guide.md) | Screens, routes and stages |
+| [Supabase guide](docs/03-supabase-backend-guide.md) | Tables, row security and functions |
+| [Two-user test script](docs/05-two-user-test-script.md) | Manual check with two accounts |
+| [CLAUDE.md](CLAUDE.md) | Detailed project notes for contributors and coding assistants |
 
-## Run it
+## Getting started
 
-1. Create a Supabase project and apply the files in `supabase/migrations/` (see `supabase/README.md`).
-2. Create `.dev.env` in the repo root (it is gitignored):
+### Requirements
 
-   ```
-   SUPABASE_URL=https://<your-project>.supabase.co
-   SUPABASE_ANON_KEY=<your publishable key>
-   SUPABASE_PROJECT_ID=<your-project-ref>
-   ```
+- Flutter with Dart SDK `^3.12.2`
+- A Supabase project with the schema from [`supabase/`](supabase/README.md)
 
-3. Generate the config and run:
+### Set up
+
+1. Install dependencies:
 
    ```bash
    flutter pub get
-   dart run build_runner build --delete-conflicting-outputs
-   flutter run
    ```
 
-Tests need no network or keys: `flutter test`.
+2. Create a `.dev.env` file in the project root (it is gitignored) with your
+   Supabase project's values:
+
+   ```
+   SUPABASE_URL=https://<your-project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your project's publishable key>
+   SUPABASE_PROJECT_ID=<your-project-ref>
+   ```
+
+   Only the publishable (anon) key belongs in the app. Never put a
+   service-role key in the client. `SUPABASE_URL` and `SUPABASE_PROJECT_ID`
+   must name the same project.
+
+3. Generate the environment code:
+
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+4. Run the app:
+
+   ```bash
+   flutter devices
+   flutter run -d <device-id>
+   ```
+
+Do not run `flutter create`; the platform folders already exist.
+
+## Development
+
+```bash
+flutter analyze
+flutter test
+```
+
+`flutter analyze` currently reports only `deprecated_member_use` notices about
+`package:flutter/material.dart`; they come from the installed Flutter SDK.
+
+Tests use fake repositories injected through Riverpod overrides, so they need
+no network and no `.dev.env`.
+
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (137
+tests) on every push to main or develop and on every pull request.
+
+## Project layout
+
+```
+lib/
+  main.dart          entry point, Supabase setup
+  app/               router, theme, app shell (bottom navigation)
+  core/              money, dates, colours, error mapping, shared helpers
+  config/            environment values (generated from .dev.env)
+  features/
+    auth/  family/  expense/  income/  home/
+    history/  budget/  reports/  settings/  summary/
+supabase/            migrations (a record of the live database)
+docs/                design guides, user guide, test script
+test/                unit and widget tests
+```
+
+Each feature talks to Supabase only through its repository; screens read data
+through Riverpod providers.
+
+## Database
+
+The live Supabase project owns the schema, row security and SQL functions. The
+`supabase/` folder keeps a record of them as migrations. Money is stored as
+`numeric(12,2)`, and monthly totals and report figures are computed in SQL, not
+added up in Dart. See [supabase/README.md](supabase/README.md).
 
 ## License
 
