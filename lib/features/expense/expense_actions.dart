@@ -91,31 +91,51 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     required bool mine,
     Color? categoryColor,
     bool showDate = false,
+    bool paidBy = false,
   }) {
     final tileColor = categoryColor ?? Theme.of(context).colorScheme.primary;
+    final who = !paidBy
+        ? payer
+        : (payer == 'You' ? 'paid by you' : 'paid by $payer');
+    final scheme = Theme.of(context).colorScheme;
     final tile = ListTile(
+      minTileHeight: 64,
       leading: Container(
         width: 40,
         height: 40,
         decoration: BoxDecoration(
           color: tileColor.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(13),
+          shape: BoxShape.circle,
         ),
         child: Icon(Icons.receipt_long, size: 20, color: tileColor),
       ),
-      title: Text(expense.note ?? category ?? 'Uncategorized'),
+      title: Text(
+        expense.note ?? category ?? 'Uncategorized',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
       subtitle: Text(
-        '${category ?? 'Uncategorized'} · $payer'
+        '${category ?? 'Uncategorized'} · $who'
         '${showDate ? ' · ${formatDayHeader(expense.spentOn)}' : ''}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Text(
-        '$currency ${formatAmount(expense.amount)}',
-        style: const TextStyle(
-          fontFeatures: tabularFigures,
-          fontWeight: FontWeight.w600,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$currency ${formatAmount(expense.amount)}',
+            style: const TextStyle(
+              fontFeatures: tabularFigures,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (mine) ...[
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+          ],
+        ],
       ),
       onTap: mine ? () => editExpense(expense) : null,
       onLongPress: mine ? () => showExpenseActions(expense) : null,

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/theme.dart';
 import '../../core/colors.dart';
+import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../auth/auth_repository.dart';
 import '../budget/budget_data.dart';
@@ -13,6 +15,7 @@ import '../expense/expense.dart';
 import '../expense/expense_actions.dart';
 import '../expense/expense_repository.dart';
 import '../family/family_repository.dart';
+import '../family/invite_dialog.dart';
 import '../family/member_names.dart';
 import '../summary/month_balance.dart';
 import '../summary/month_picker.dart';
@@ -20,9 +23,10 @@ import '../summary/month_picker.dart';
 /// How many recent expenses the dashboard lists. The rest are in History.
 const recentCount = 5;
 
-/// The dashboard: a greeting, one card for the chosen month (what is left of
-/// the budget, income and spending; all computed by the database) and the
-/// latest few expenses. The full list is on the History tab.
+/// The dashboard (Stitch "Home"): family header, month picker, income and
+/// spending cards, the savings banner, the budget card and the latest few
+/// expenses grouped by day. Every figure is computed by the database. The full
+/// list is on the History tab.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -43,6 +47,7 @@ class HomeScreen extends ConsumerWidget {
             return _Dashboard(
               familyId: f['id'] as String,
               familyName: f['name'] as String? ?? 'Family Expense',
+              inviteCode: f['invite_code'] as String?,
               currency: f['currency'] as String? ?? '',
             );
           },
@@ -56,11 +61,13 @@ class _Dashboard extends ConsumerStatefulWidget {
   const _Dashboard({
     required this.familyId,
     required this.familyName,
+    required this.inviteCode,
     required this.currency,
   });
 
   final String familyId;
   final String familyName;
+  final String? inviteCode;
   final String currency;
 
   @override
@@ -92,6 +99,7 @@ class _DashboardState extends ConsumerState<_Dashboard>
     final balance = ref.watch(monthBalanceProvider(key));
     final budget = ref.watch(budgetStatusProvider(key));
     final isCurrentMonth = _month == firstOfMonth(DateTime.now());
+    final monthName = DateFormat.MMMM().format(_month);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -102,47 +110,71 @@ class _DashboardState extends ConsumerState<_Dashboard>
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          const _Greeting(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: _HeroCard(
-              month: _month,
-              canGoForward: !isCurrentMonth,
-              onPrevious: () => setState(
-                () => _month = DateTime(_month.year, _month.month - 1),
-              ),
-              onNext: () => setState(
-                () => _month = DateTime(_month.year, _month.month + 1),
-              ),
-              balance: balance,
-              budget: budget,
-              currency: widget.currency,
-              familyName: widget.familyName,
-              onOpenBudget: () => context.push('/budgets'),
-              onOpenIncome: () => context.push('/income'),
-              onRetryBalance: () => ref.invalidate(monthBalanceProvider),
-              onRetryBudget: () => ref.invalidate(budgetStatusProvider),
+          _Header(
+            familyName: widget.familyName,
+            onInvite: widget.inviteCode == null
+                ? null
+                : () => showInviteDialog(context, code: widget.inviteCode!),
+          ),
+          const SizedBox(height: 16),
+          _MonthBar(
+            month: _month,
+            canGoForward: !isCurrentMonth,
+            onPrevious: () => setState(
+              () => _month = DateTime(_month.year, _month.month - 1),
+            ),
+            onNext: () => setState(
+              () => _month = DateTime(_month.year, _month.month + 1),
             ),
           ),
           const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Recent expenses',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+          balance.when(
+            loading: () => const _SummarySkeleton(),
+            error: (_, _) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Expanded(child: Text('Could not load the totals.')),
+                    TextButton(
+                      onPressed: () => ref.invalidate(monthBalanceProvider),
+                      child: const Text('Retry'),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => context.go('/transactions'),
-                  child: const Text('View all'),
-                ),
-              ],
+              ),
             ),
+            data: (b) => _Summary(
+              balance: b,
+              currency: widget.currency,
+              monthName: monthName,
+              onOpenIncome: () => context.push('/income'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _BudgetSection(
+            status: budget,
+            currency: widget.currency,
+            monthName: monthName,
+            onOpen: () => context.push('/budgets'),
+            onRetry: () => ref.invalidate(budgetStatusProvider),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Recent expenses',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/transactions'),
+                child: const Text('View all'),
+              ),
+            ],
           ),
           ..._recent(context, feed),
         ],
@@ -170,19 +202,32 @@ class _DashboardState extends ConsumerState<_Dashboard>
       data: (rows) {
         if (rows.isEmpty) {
           return [
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                children: [
-                  const Icon(Icons.receipt_long, size: 48),
-                  const SizedBox(height: 12),
-                  const Text('No expenses yet.'),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () => openAddExpense(context, ref),
-                    child: const Text('Add your first expense'),
-                  ),
-                ],
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    const Icon(Icons.receipt_long, size: 48),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No expenses yet.',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Start tracking together. Whatever you add is visible '
+                      'to everyone in ${widget.familyName}.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () => openAddExpense(context, ref),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add your first expense'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ];
@@ -200,439 +245,552 @@ class _DashboardState extends ConsumerState<_Dashboard>
             .where((e) => !hidden.contains(e.id))
             .take(recentCount)
             .toList();
+
+        // One bordered card per day, under the day's label.
+        final days = <DateTime, List<Expense>>{};
+        for (final e in recent) {
+          days.putIfAbsent(e.spentOn, () => []).add(e);
+        }
+        final scheme = Theme.of(context).colorScheme;
         return [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-            child: Card(
+          for (final entry in days.entries) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+              child: Text(
+                formatDayHeader(entry.key),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Card(
               child: Column(
                 children: [
-                  for (var i = 0; i < recent.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        thickness: 0.5,
-                        indent: 16,
-                        endIndent: 16,
-                        color: Theme.of(context).dividerColor,
-                      ),
+                  for (var i = 0; i < entry.value.length; i++) ...[
+                    if (i > 0) const Divider(),
                     expenseTile(
                       context,
-                      expense: recent[i],
-                      category: recent[i].categoryId == null
+                      expense: entry.value[i],
+                      category: entry.value[i].categoryId == null
                           ? null
-                          : categoryNames[recent[i].categoryId],
-                      payer: recent[i].userId == me
+                          : categoryNames[entry.value[i].categoryId],
+                      payer: entry.value[i].userId == me
                           ? 'You'
-                          : (names[recent[i].userId] ?? 'Member'),
+                          : (names[entry.value[i].userId] ?? 'Member'),
                       currency: widget.currency,
-                      mine: recent[i].userId == me,
-                      showDate: true,
-                      categoryColor: recent[i].categoryId == null
+                      mine: entry.value[i].userId == me,
+                      paidBy: true,
+                      categoryColor: entry.value[i].categoryId == null
                           ? null
-                          : categoryColors[recent[i].categoryId],
+                          : categoryColors[entry.value[i].categoryId],
                     ),
                   ],
                 ],
               ),
             ),
-          ),
+          ],
         ];
       },
     );
   }
 }
 
-/// "Good evening, Padma" and an initial that opens Settings.
-class _Greeting extends ConsumerWidget {
-  const _Greeting();
+/// App bar: logo, family name with its member count, and the invite button.
+class _Header extends ConsumerWidget {
+  const _Header({required this.familyName, required this.onInvite});
 
-  static String _hello(int hour) => hour < 12
-      ? 'Good morning'
-      : hour < 17
-      ? 'Good afternoon'
-      : 'Good evening';
+  final String familyName;
+  final VoidCallback? onInvite;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final me = ref.watch(currentUserIdProvider);
-    final name = ref.watch(memberNamesProvider).value?[me]?.trim() ?? '';
     final scheme = Theme.of(context).colorScheme;
-    final hello = _hello(DateTime.now().hour);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name.isEmpty ? hello : '$hello,',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                if (name.isNotEmpty)
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-              ],
-            ),
+    final count = ref.watch(familyMembersProvider).value?.length;
+    final sub = count == null
+        ? 'Shared ledger'
+        : '$count ${count == 1 ? 'member' : 'members'} · Shared ledger';
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          if (name.isNotEmpty)
-            Semantics(
-              button: true,
-              label: 'Open settings',
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => context.go('/settings'),
-                child: CircleAvatar(
-                  radius: 24,
-                  backgroundColor: scheme.primary.withValues(alpha: 0.15),
-                  child: Text(
-                    name.characters.first.toUpperCase(),
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+          child: Image.asset(
+            'assets/expenz_symbol.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) =>
+                Icon(Icons.account_balance_wallet, color: scheme.primary),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                familyName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.headlineMedium?.copyWith(fontSize: 22),
               ),
-            ),
-        ],
-      ),
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Invite family member',
+          onPressed: onInvite,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            backgroundColor: Theme.of(
+              context,
+            ).colorScheme.surfaceContainerLowest,
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          icon: const Icon(Icons.person_add_outlined),
+        ),
+      ],
     );
   }
 }
 
-const _heroMuted = Color(0xFFBCCBF5);
-
-/// The blue card: what is left of the month's budget (or, with no budget, what
-/// was saved or overspent), the month switcher, income and spending. Every
-/// figure comes from SQL; nothing is added up here.
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
+/// "‹ December 2026 ›" in a bordered bar. The forward arrow is disabled on the
+/// current month.
+class _MonthBar extends StatelessWidget {
+  const _MonthBar({
     required this.month,
     required this.canGoForward,
     required this.onPrevious,
     required this.onNext,
-    required this.balance,
-    required this.budget,
-    required this.currency,
-    required this.familyName,
-    required this.onOpenBudget,
-    required this.onOpenIncome,
-    required this.onRetryBalance,
-    required this.onRetryBudget,
   });
 
   final DateTime month;
   final bool canGoForward;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
-  final AsyncValue<MonthBalance> balance;
-  final AsyncValue<BudgetStatus> budget;
-  final String currency;
-  final String familyName;
-  final VoidCallback onOpenBudget;
-  final VoidCallback onOpenIncome;
-  final VoidCallback onRetryBalance;
-  final VoidCallback onRetryBudget;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final base = dark ? const Color(0xFF2547B8) : const Color(0xFF1E3FA8);
-    final circleA = dark ? const Color(0xFF3158CC) : const Color(0xFF2A50C4);
-    final circleB = dark ? const Color(0xFF2B4FC0) : const Color(0xFF2547B8);
-    final monthName = DateFormat.MMMM().format(month);
-
-    return Material(
-      color: base,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
         children: [
-          Positioned(
-            right: -36,
-            top: -36,
-            child: CircleAvatar(radius: 75, backgroundColor: circleA),
+          IconButton(
+            tooltip: 'Previous month',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: onPrevious,
           ),
-          Positioned(
-            right: 20,
-            bottom: -60,
-            child: CircleAvatar(radius: 65, backgroundColor: circleB),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(color: Colors.white),
-              child: balance.when(
-                loading: () => _frame(
-                  label: 'Loading…',
-                  body: const SizedBox(
-                    height: 88,
-                    child: Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    ),
-                  ),
-                ),
-                error: (_, _) => _frame(
-                  label: monthName,
-                  body: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 8),
-                      const Text('Could not load the totals.'),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: onRetryBalance,
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
-                data: (b) => _data(b, monthName),
-              ),
+          Expanded(
+            child: Text(
+              DateFormat.yMMMM().format(month),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
+          ),
+          IconButton(
+            tooltip: 'Next month',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: canGoForward ? onNext : null,
           ),
         ],
       ),
     );
   }
+}
 
-  /// The label row with the month switcher, then [body].
-  Widget _frame({required String label, required Widget body}) {
+/// Placeholder shapes while the month's totals load.
+class _SummarySkeleton extends StatelessWidget {
+  const _SummarySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    Widget box(double h) => Container(
+      height: h,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(16),
+      ),
+    );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(color: _heroMuted, fontSize: 12),
-              ),
-            ),
-            _Chevron(
-              icon: Icons.chevron_left,
-              tooltip: 'Previous month',
-              onPressed: onPrevious,
-            ),
-            _Chevron(
-              icon: Icons.chevron_right,
-              tooltip: 'Next month',
-              onPressed: canGoForward ? onNext : null,
-            ),
+            Expanded(child: box(96)),
+            const SizedBox(width: 8),
+            Expanded(child: box(96)),
           ],
         ),
-        body,
+        const SizedBox(height: 8),
+        box(64),
       ],
     );
   }
+}
 
-  Widget _data(MonthBalance b, String monthName) {
-    final status = budget.value;
-    final hasBudget = status != null && status.hasBudget;
-    final over = hasBudget && status.state == BudgetState.over;
+/// Income and Spent side by side, then the savings banner. Every figure comes
+/// from SQL (`month_balance`); nothing is added up here.
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.balance,
+    required this.currency,
+    required this.monthName,
+    required this.onOpenIncome,
+  });
 
-    final label = hasBudget
-        ? (over ? 'Over budget · $monthName' : 'Left to spend · $monthName')
-        : (b.saved ? 'Saved in $monthName' : 'Overspent in $monthName');
-    final num? amount = hasBudget
-        ? (over ? status.overBy : status.remaining)
-        : b.balance;
+  final MonthBalance balance;
+  final String currency;
+  final String monthName;
+  final VoidCallback onOpenIncome;
 
-    return _frame(
-      label: label,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: onOpenBudget,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '$currency ${formatAmount(amount)}',
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: tabularFigures,
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final money = context.money;
+    final theme = Theme.of(context).textTheme;
+    final saved = balance.saved;
+    final count = balance.expenseCount;
+
+    const amountStyle = TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      fontFeatures: tabularFigures,
+    );
+
+    return Column(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Material(
+                  color: money.savedContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: onOpenIncome,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Income',
+                                  style: theme.bodySmall?.copyWith(
+                                    color: money.onSavedContainer,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right,
+                                size: 18,
+                                color: money.saved,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '+$currency ${formatAmount(balance.income)}',
+                              style: amountStyle.copyWith(color: money.saved),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  _chip(status, hasBudget, monthName),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: onOpenIncome,
-                  child: _Figure(
-                    label: 'Income',
-                    value: '$currency ${formatAmount(b.income)}',
-                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _Figure(
-                  label: 'Spent',
-                  value: '$currency ${formatAmount(b.spent)}',
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  familyName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFE3EBFF),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Spent in $monthName', style: theme.bodySmall),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '$currency ${formatAmount(balance.spent)}',
+                            style: amountStyle,
+                          ),
+                        ),
+                        Text(
+                          '$count ${count == 1 ? 'expense' : 'expenses'}',
+                          style: theme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(BudgetStatus? status, bool hasBudget, String monthName) {
-    var background = const Color(0xFF3A5ED0);
-    var foreground = const Color(0xFFE3EBFF);
-    IconData icon = Icons.trending_down;
-    String text;
-    VoidCallback? onTap;
-
-    if (budget.isLoading && status == null) {
-      text = 'Loading budget…';
-      icon = Icons.hourglass_empty;
-    } else if (status == null) {
-      text = 'Could not load the budget. Retry';
-      icon = Icons.refresh;
-      onTap = onRetryBudget;
-    } else if (!hasBudget) {
-      text = 'No budget set for $monthName';
-      icon = Icons.add;
-      onTap = onOpenBudget;
-    } else {
-      final pct = NumberFormat('0.#').format(status.usedPercent);
-      switch (status.state) {
-        case BudgetState.over:
-          background = const Color(0xFFFFD9D4);
-          foreground = const Color(0xFF7A1F14);
-          icon = Icons.error_outline;
-          text = "You've exceeded your $monthName budget";
-        case BudgetState.warning:
-          background = const Color(0xFFFFE2A8);
-          foreground = const Color(0xFF5A3A00);
-          icon = Icons.warning_amber;
-          text = "You've used $pct% of your $monthName budget";
-        default:
-          text = '$pct% of budget used';
-      }
-    }
-
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: foreground),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              text,
-              maxLines: 2,
-              style: TextStyle(color: foreground, fontSize: 12),
-            ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: saved ? money.savedContainer : money.overContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: scheme.outlineVariant),
           ),
-        ],
-      ),
-    );
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: onTap == null ? chip : InkWell(onTap: onTap, child: chip),
-    );
-  }
-}
-
-class _Chevron extends StatelessWidget {
-  const _Chevron({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      icon: Icon(icon),
-      color: Colors.white,
-      disabledColor: Colors.white38,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-    );
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: _heroMuted, fontSize: 12)),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              fontFeatures: tabularFigures,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(
+                  saved ? Icons.savings_outlined : Icons.trending_down,
+                  color: saved ? money.saved : money.over,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    saved ? 'Saved this month' : 'Overspent this month',
+                    style: theme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      color: saved
+                          ? money.onSavedContainer
+                          : money.onOverContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${saved ? '+' : ''}$currency '
+                      '${formatAmount(balance.balance)}',
+                      style: amountStyle.copyWith(
+                        color: saved ? money.saved : money.over,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The month's budget: left or over, a progress bar, spent against the limit
+/// and, from 90% and past 100%, a coloured message. Tapping opens the Budget
+/// screen. Numbers come from SQL (`budget_status`).
+class _BudgetSection extends StatelessWidget {
+  const _BudgetSection({
+    required this.status,
+    required this.currency,
+    required this.monthName,
+    required this.onOpen,
+    required this.onRetry,
+  });
+
+  final AsyncValue<BudgetStatus> status;
+  final String currency;
+  final String monthName;
+  final VoidCallback onOpen;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final money = context.money;
+
+    return Card(
+      child: status.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(16),
+          child: SizedBox(
+            height: 56,
+            child: Center(child: LinearProgressIndicator()),
+          ),
+        ),
+        error: (_, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Expanded(child: Text('Could not load the budget.')),
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
+        data: (s) {
+          if (!s.hasBudget) {
+            return InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const Icon(Icons.savings_outlined),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text('No budget set for $monthName')),
+                    const Icon(Icons.add),
+                  ],
+                ),
+              ),
+            );
+          }
+          final over = s.state == BudgetState.over;
+          final warn = s.state == BudgetState.warning;
+          final barColor = switch (s.state) {
+            BudgetState.over => money.over,
+            BudgetState.warning => const Color(0xFFF9A825),
+            _ => money.saved,
+          };
+          final progress = ((s.usedPercent ?? 0) / 100).clamp(0, 1).toDouble();
+          final pct = NumberFormat('0.#').format(s.usedPercent);
+          final (bg, fg, icon, message) = over
+              ? (
+                  money.overContainer,
+                  money.onOverContainer,
+                  Icons.error_outline,
+                  "You've exceeded your $monthName budget by "
+                      '$currency ${formatAmount(s.overBy)}',
+                )
+              : (
+                  money.warningContainer,
+                  money.onWarningContainer,
+                  Icons.warning_amber,
+                  "You've used $pct% of your $monthName budget",
+                );
+
+          return InkWell(
+            onTap: onOpen,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '$monthName budget',
+                          style: theme.titleMedium?.copyWith(fontSize: 16),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          over
+                              ? '$currency ${formatAmount(s.overBy)} over'
+                              : '$currency ${formatAmount(s.remaining)} left',
+                          textAlign: TextAlign.end,
+                          style: theme.bodySmall?.copyWith(
+                            fontFeatures: tabularFigures,
+                            color: over ? money.over : null,
+                            fontWeight: over ? FontWeight.w600 : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 12,
+                      color: barColor,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '$currency ${formatAmount(s.spent)} spent',
+                          style: theme.bodySmall?.copyWith(
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '$currency ${formatAmount(s.budget)} limit',
+                          textAlign: TextAlign.end,
+                          style: theme.bodySmall?.copyWith(
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (warn || over) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(icon, size: 18, color: fg),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              message,
+                              style: TextStyle(color: fg, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

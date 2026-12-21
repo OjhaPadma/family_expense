@@ -151,23 +151,26 @@ void main() {
       await _pump(tester, feed: threeRows);
 
       expect(find.text('My family'), findsOneWidget);
-      expect(find.text('Saved in ${DateFormat.MMMM().format(now)}'),
+      expect(find.text(DateFormat.yMMMM().format(now)), findsOneWidget);
+      expect(find.text('Saved this month'), findsOneWidget);
+      expect(find.text('Spent in ${DateFormat.MMMM().format(now)}'),
           findsOneWidget);
-      expect(find.text('Spent'), findsOneWidget);
+      expect(find.text('3 expenses'), findsOneWidget);
       expect(find.text('INR 1234.50'), findsOneWidget);
       expect(find.text('Income'), findsOneWidget);
-      expect(find.text('INR 2000.00'), findsOneWidget);
-      expect(find.text('INR 765.50'), findsOneWidget);
+      expect(find.text('+INR 2000.00'), findsOneWidget);
+      expect(find.text('+INR 765.50'), findsOneWidget);
       expect(monthKeys.last.familyId, 'f1');
       expect(monthKeys.last.month, DateTime(now.year, now.month));
 
       expect(find.text('Recent expenses'), findsOneWidget);
       expect(find.text('Milk'), findsOneWidget);
-      expect(find.text('Groceries · You · Today'), findsOneWidget);
-      expect(find.text('Groceries · You · Yesterday'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget); // day labels
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Groceries · paid by you'), findsNWidgets(2));
       expect(find.text('INR 12.50'), findsOneWidget);
       expect(find.text('Uncategorized'), findsOneWidget); // title: no note, no category
-      expect(find.text('Uncategorized · Asha · Today'), findsOneWidget);
+      expect(find.text('Uncategorized · paid by Asha'), findsOneWidget);
       expect(find.text('INR 300.00'), findsOneWidget);
     });
 
@@ -181,8 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final previous = DateTime(now.year, now.month - 1);
-      expect(find.text('Saved in ${DateFormat.MMMM().format(previous)}'),
-          findsOneWidget);
+      expect(find.text(DateFormat.yMMMM().format(previous)), findsOneWidget);
       expect(monthKeys.last.month, previous);
       expect(tester.widget<IconButton>(next).onPressed, isNotNull);
 
@@ -259,10 +261,11 @@ void main() {
         state: BudgetState.ok,
       );
       await _pumpWithCurrentBudget(tester);
-      expect(find.text('Left to spend · ${DateFormat.MMMM().format(now)}'),
+      expect(find.text('${DateFormat.MMMM().format(now)} budget'),
           findsOneWidget);
-      expect(find.text('INR 600.00'), findsOneWidget);
-      expect(find.text('40% of budget used'), findsOneWidget);
+      expect(find.text('INR 600.00 left'), findsOneWidget);
+      expect(find.text('INR 400.00 spent'), findsOneWidget);
+      expect(find.text('INR 1000.00 limit'), findsOneWidget);
       expect(find.textContaining("You've"), findsNothing);
     });
 
@@ -289,9 +292,7 @@ void main() {
         state: BudgetState.over,
       );
       await _pumpWithCurrentBudget(tester);
-      expect(find.text('Over budget · ${DateFormat.MMMM().format(now)}'),
-          findsOneWidget);
-      expect(find.text('INR 250.00'), findsOneWidget);
+      expect(find.text('INR 250.00 over'), findsOneWidget);
       expect(find.textContaining("You've exceeded your"), findsOneWidget);
     });
 
@@ -333,7 +334,7 @@ void main() {
 
     testWidgets("tapping someone else's expense does nothing", (tester) async {
       await _pump(tester, feed: threeRows, repo: _FakeExpenseRepository());
-      await tester.tap(find.text('Uncategorized · Asha · Today'));
+      await tester.tap(find.text('Uncategorized · paid by Asha'));
       await tester.pumpAndSettle();
       expect(find.textContaining('edit-screen'), findsNothing);
     });
@@ -434,7 +435,7 @@ void main() {
     testWidgets("long-press on someone else's expense shows no menu",
         (tester) async {
       await _pump(tester, feed: threeRows, repo: _FakeExpenseRepository());
-      await tester.longPress(find.text('Uncategorized · Asha · Today'));
+      await tester.longPress(find.text('Uncategorized · paid by Asha'));
       await tester.pumpAndSettle();
       expect(find.text('Edit'), findsNothing);
     });
