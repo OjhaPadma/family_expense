@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/theme.dart';
 import '../../core/money.dart';
 import 'budget_data.dart';
 
-const _okColor = Color(0xFF4CAF50);
-const _warningColor = Color(0xFFF9A825);
-const _overColor = Color(0xFFD32F2F);
-
-Color budgetColor(BudgetState s) => switch (s) {
-  BudgetState.ok => _okColor,
-  BudgetState.warning => _warningColor,
-  BudgetState.over => _overColor,
+Color budgetColor(BuildContext context, BudgetState s) => switch (s) {
+  BudgetState.ok => context.money.saved,
+  BudgetState.warning => context.money.warning,
+  BudgetState.over => context.money.over,
   BudgetState.none => Colors.grey,
 };
 
@@ -44,7 +41,7 @@ class BudgetCard extends ConsumerWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: status.when(
             loading: () => const SizedBox(
               height: 56,
@@ -81,7 +78,7 @@ class BudgetCard extends ConsumerWidget {
   }
 
   Widget _withBudget(BuildContext context, BudgetStatus s, String monthName) {
-    final color = budgetColor(s.state);
+    final color = budgetColor(context, s.state);
     final progress = ((s.usedPercent ?? 0) / 100).clamp(0, 1).toDouble();
     final over = s.state == BudgetState.over;
 
@@ -108,10 +105,10 @@ class BudgetCard extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(
             value: progress,
-            minHeight: 10,
+            minHeight: 12,
             color: color,
             backgroundColor: color.withValues(alpha: 0.2),
           ),

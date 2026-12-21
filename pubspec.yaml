@@ -71,6 +71,19 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Fonts from the Stitch design (SIL Open Font License, see assets/fonts).
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+    - family: Recursive
+      fonts:
+        - asset: assets/fonts/Recursive.ttf
+
   assets:
     - assets/expenz_symbol.png
     - assets/expenz_logo.png

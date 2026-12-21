@@ -62,9 +62,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const border = OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(40)),
-    );
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -77,15 +74,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 48),
                 const Text(
                   "Let's get started",
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 32),
                 TextFormField(
                   controller: _name,
-                  decoration: const InputDecoration(
-                    labelText: 'Your name',
-                    border: border,
-                  ),
+                  decoration: const InputDecoration(labelText: 'Your name'),
                   textCapitalization: TextCapitalization.words,
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Enter your name'
@@ -94,10 +88,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _email,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    border: border,
-                  ),
+                  decoration: const InputDecoration(labelText: 'Email'),
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
                   validator: (v) => (v == null || !v.contains('@'))
@@ -107,10 +98,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _password,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    border: border,
-                  ),
+                  decoration: const InputDecoration(labelText: 'Password'),
                   obscureText: true,
                   validator: (v) => (v == null || v.length < 6)
                       ? 'Use at least 6 characters'
@@ -131,7 +119,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   Text(_info!, textAlign: TextAlign.center),
                 ],
                 const SizedBox(height: 24),
-                ElevatedButton(
+                FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: _busy
                       ? const SizedBox(

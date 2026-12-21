@@ -24,7 +24,6 @@ class AppShell extends ConsumerWidget {
       floatingActionButton: hasFamily && navigationShell.currentIndex < 2
           ? FloatingActionButton(
               tooltip: 'Add',
-              backgroundColor: Colors.orangeAccent,
               onPressed: () => _showAddMenu(context, ref),
               child: const Icon(Icons.add),
             )

@@ -92,12 +92,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
   Widget build(BuildContext context) {
     final list = ref.watch(incomeListProvider(widget.familyId));
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Income'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: const Text('Income')),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Colors.orangeAccent,
         onPressed: () => openAddIncome(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Add income'),

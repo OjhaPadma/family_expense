@@ -67,8 +67,8 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('Milk'), findsOneWidget);
-    expect(find.text('Groceries · You'), findsOneWidget);
-    expect(find.text('Uncategorized · Asha'), findsOneWidget);
+    expect(find.text('Groceries · paid by you'), findsOneWidget);
+    expect(find.text('Uncategorized · paid by Asha'), findsOneWidget);
     expect(find.text('Clear filters'), findsNothing);
     expect(h.last.hasFilters, isFalse);
     expect(h.last.sort, HistorySort.newest);
@@ -148,7 +148,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No transactions match your filters.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Clear filters'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear filters'));
     await tester.pumpAndSettle();
 
     expect(h.last.hasFilters, isFalse);
