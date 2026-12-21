@@ -11,13 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _FakeProfiles extends ProfileRepository {
   final renamed = <String>[];
   @override
-  Future<void> updateDisplayName(String userId, String name) async => renamed.add(name);
+  Future<void> updateDisplayName(String userId, String name) async =>
+      renamed.add(name);
 }
 
 class _FakeFamily extends FamilyRepository {
   final currencies = <String>[];
   @override
-  Future<void> setCurrency(String familyId, String code) async => currencies.add(code);
+  Future<void> setCurrency(String familyId, String code) async =>
+      currencies.add(code);
 }
 
 class _FakeAuth extends AuthRepository {
@@ -41,30 +43,38 @@ class _Harness {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        profileRepositoryProvider.overrideWithValue(profiles),
-        familyRepositoryProvider.overrideWithValue(family),
-        authRepositoryProvider.overrideWithValue(auth),
-        currentUserIdProvider.overrideWithValue('u1'),
-        currentUserEmailProvider.overrideWithValue('me@example.com'),
-        myFamilyProvider.overrideWith((ref) async => {'id': 'f1', 'name': 'My family'}),
-        memberNamesProvider.overrideWith((ref) async => {'u1': 'Padma', 'u2': 'Asha'}),
-        familyMembersProvider.overrideWith((ref) async => [
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          profileRepositoryProvider.overrideWithValue(profiles),
+          familyRepositoryProvider.overrideWithValue(family),
+          authRepositoryProvider.overrideWithValue(auth),
+          currentUserIdProvider.overrideWithValue('u1'),
+          currentUserEmailProvider.overrideWithValue('me@example.com'),
+          myFamilyProvider.overrideWith(
+            (ref) async => {'id': 'f1', 'name': 'My family'},
+          ),
+          memberNamesProvider.overrideWith(
+            (ref) async => {'u1': 'Padma', 'u2': 'Asha'},
+          ),
+          familyMembersProvider.overrideWith(
+            (ref) async => [
               FamilyMember(userId: 'u1', role: admin ? 'admin' : 'member'),
               FamilyMember(userId: 'u2', role: admin ? 'member' : 'admin'),
-            ]),
-      ],
-      child: const MaterialApp(
-        home: SettingsScreen(
-          familyId: 'f1',
-          familyName: 'My family',
-          currency: 'INR',
-          inviteCode: 'ab12cd34',
+            ],
+          ),
+        ],
+        child: const MaterialApp(
+          home: SettingsScreen(
+            familyId: 'f1',
+            familyName: 'My family',
+            currency: 'INR',
+            inviteCode: 'ab12cd34',
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
   }
 }
@@ -79,9 +89,12 @@ void main() {
     expect(find.text('You are the admin'), findsOneWidget);
     expect(find.text('Padma (you)'), findsOneWidget);
     expect(find.text('Asha'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Admin'), findsNWidgets(2)); // family badge and your row
     expect(find.text('Invite someone'), findsOneWidget);
-    expect(find.textContaining('Everyone in your family can see'), findsOneWidget);
+    expect(
+      find.textContaining('Everyone in your family can see'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('changing your name validates and saves', (tester) async {
@@ -103,8 +116,9 @@ void main() {
     expect(find.text('Name updated'), findsOneWidget);
   });
 
-  testWidgets('the admin can change the currency, with a warning',
-      (tester) async {
+  testWidgets('the admin can change the currency, with a warning', (
+    tester,
+  ) async {
     final h = _Harness(admin: true);
     await h.pump(tester);
     expect(find.text('INR · shown for the whole family'), findsOneWidget);
@@ -115,14 +129,21 @@ void main() {
 
     await tester.tap(find.text('USD'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Change'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Change'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(h.family.currencies, ['USD']);
     expect(find.text('Currency changed to USD'), findsOneWidget);
   });
 
-  testWidgets('a member sees the currency but cannot change it', (tester) async {
+  testWidgets('a member sees the currency but cannot change it', (
+    tester,
+  ) async {
     await _Harness(admin: false).pump(tester);
     expect(find.text('You are a member'), findsOneWidget);
     expect(find.text('INR · set by the family admin'), findsOneWidget);
@@ -142,14 +163,14 @@ void main() {
     final h = _Harness(admin: false);
     await h.pump(tester);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Sign out?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(h.auth.signOuts, 0);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Sign out'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Sign out'));
     await tester.pumpAndSettle();
