@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/colors.dart';
 import '../../core/dates.dart';
 import '../auth/auth_repository.dart';
 import '../expense/category_repository.dart';
@@ -239,115 +240,137 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     ref.watch(
       categoriesProvider(widget.familyId),
     ); // keep it loaded for the picker
+    final scheme = Theme.of(context).colorScheme;
+    final filtered = query.hasFilters || _searchController.text.isNotEmpty;
+
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: c, width: w),
+    );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('History')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search notes and categories',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          _searchController.clear();
-                          _onSearchChanged('');
-                        },
-                      ),
-                border: const OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(40)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'History',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ),
+                  if (filtered)
+                    TextButton(
+                      onPressed: _clearFilters,
+                      child: const Text('Clear filters'),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                controller: _searchController,
+                onChanged: _onSearchChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search notes and categories',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: scheme.surfaceContainerLowest,
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _searchController.clear();
+                            _onSearchChanged('');
+                          },
+                        ),
+                  border: border(scheme.outlineVariant),
+                  enabledBorder: border(scheme.outlineVariant),
+                  focusedBorder: border(scheme.primary, 2),
                 ),
               ),
             ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.category, size: 18),
-                  label: Text(
-                    _categoryIds.isEmpty
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  _FilterChip(
+                    icon: Icons.category_outlined,
+                    label: _categoryIds.isEmpty
                         ? 'Category'
                         : 'Category (${_categoryIds.length})',
+                    active: _categoryIds.isNotEmpty,
+                    onTap: _pickCategories,
                   ),
-                  onPressed: _pickCategories,
-                ),
-                const SizedBox(width: 8),
-                PopupMenuButton<DatePreset>(
-                  onSelected: _setPreset,
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: DatePreset.all,
-                      child: Text('Any date'),
-                    ),
-                    PopupMenuItem(
-                      value: DatePreset.thisWeek,
-                      child: Text('This week'),
-                    ),
-                    PopupMenuItem(
-                      value: DatePreset.thisMonth,
-                      child: Text('This month'),
-                    ),
-                    PopupMenuItem(
-                      value: DatePreset.lastMonth,
-                      child: Text('Last month'),
-                    ),
-                    PopupMenuItem(
-                      value: DatePreset.thisYear,
-                      child: Text('This year'),
-                    ),
-                    PopupMenuItem(
-                      value: DatePreset.custom,
-                      child: Text('Custom range…'),
-                    ),
-                  ],
-                  child: IgnorePointer(
-                    child: Chip(
-                      avatar: const Icon(Icons.date_range, size: 18),
-                      label: Text(_dateLabel),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                PopupMenuButton<HistorySort>(
-                  onSelected: (s) => setState(() {
-                    _sort = s;
-                    _limit = HistoryQuery.pageSize;
-                  }),
-                  itemBuilder: (_) => [
-                    for (final s in HistorySort.values)
-                      PopupMenuItem(value: s, child: Text(s.label)),
-                  ],
-                  child: IgnorePointer(
-                    child: Chip(
-                      avatar: const Icon(Icons.sort, size: 18),
-                      label: Text(_sort.label),
-                    ),
-                  ),
-                ),
-                if (query.hasFilters || _searchController.text.isNotEmpty) ...[
                   const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _clearFilters,
-                    child: const Text('Clear filters'),
+                  PopupMenuButton<DatePreset>(
+                    onSelected: _setPreset,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: DatePreset.all,
+                        child: Text('Any date'),
+                      ),
+                      PopupMenuItem(
+                        value: DatePreset.thisWeek,
+                        child: Text('This week'),
+                      ),
+                      PopupMenuItem(
+                        value: DatePreset.thisMonth,
+                        child: Text('This month'),
+                      ),
+                      PopupMenuItem(
+                        value: DatePreset.lastMonth,
+                        child: Text('Last month'),
+                      ),
+                      PopupMenuItem(
+                        value: DatePreset.thisYear,
+                        child: Text('This year'),
+                      ),
+                      PopupMenuItem(
+                        value: DatePreset.custom,
+                        child: Text('Custom range…'),
+                      ),
+                    ],
+                    child: IgnorePointer(
+                      child: _FilterChip(
+                        icon: Icons.calendar_today_outlined,
+                        label: _dateLabel,
+                        active: _preset != DatePreset.all,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  PopupMenuButton<HistorySort>(
+                    onSelected: (s) => setState(() {
+                      _sort = s;
+                      _limit = HistoryQuery.pageSize;
+                    }),
+                    itemBuilder: (_) => [
+                      for (final s in HistorySort.values)
+                        PopupMenuItem(value: s, child: Text(s.label)),
+                    ],
+                    child: IgnorePointer(
+                      child: _FilterChip(
+                        icon: Icons.sort,
+                        label: _sort.label,
+                        active: false,
+                      ),
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
-          Expanded(child: _results(context, result, query)),
-        ],
+            Expanded(child: _results(context, result, query)),
+          ],
+        ),
       ),
     );
   }
@@ -357,86 +380,241 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     AsyncValue<List<Expense>> result,
     HistoryQuery query,
   ) {
+    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context).textTheme;
+
     return result.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Could not load expenses.'),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => ref.invalidate(historyProvider),
-              child: const Text('Retry'),
+      loading: () => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (var i = 0; i < 3; i++)
+            Container(
+              height: 80,
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
-          ],
+        ],
+      ),
+      error: (_, _) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.error),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.cloud_off, size: 32, color: scheme.error),
+                  const SizedBox(height: 12),
+                  Text('Could not load expenses.', style: theme.titleMedium),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () => ref.invalidate(historyProvider),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       data: (all) {
         final rows = all.where((e) => !hidden.contains(e.id)).toList();
         if (rows.isEmpty) {
-          return Center(
-            child: query.hasFilters
-                ? Column(
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('No transactions match your filters.'),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: _clearFilters,
-                        child: const Text('Clear filters'),
+                      Icon(
+                        query.hasFilters
+                            ? Icons.search_off
+                            : Icons.receipt_long,
+                        size: 48,
+                        color: scheme.onSurfaceVariant,
                       ),
+                      const SizedBox(height: 12),
+                      Text(
+                        query.hasFilters
+                            ? 'No transactions match your filters.'
+                            : 'No transactions yet.',
+                        textAlign: TextAlign.center,
+                        style: theme.titleMedium,
+                      ),
+                      if (query.hasFilters) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Try clearing your category or date filters to see '
+                          'all family entries.',
+                          textAlign: TextAlign.center,
+                          style: theme.bodySmall,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.tonal(
+                          onPressed: _clearFilters,
+                          child: const Text('Clear filters'),
+                        ),
+                      ],
                     ],
-                  )
-                : const Text('No transactions yet.'),
+                  ),
+                ),
+              ),
+            ),
           );
         }
         final names = ref.watch(memberNamesProvider).value ?? const {};
-        final categories = {
-          for (final c
-              in ref.watch(categoriesProvider(widget.familyId)).value ??
-                  const <Category>[])
-            c.id: c.name,
-        };
+        final cats =
+            ref.watch(categoriesProvider(widget.familyId)).value ??
+            const <Category>[];
+        final categories = {for (final c in cats) c.id: c.name};
+        final colors = {for (final c in cats) c.id: colorFromHex(c.color)};
         final me = ref.watch(currentUserIdProvider);
-        // Day headers only make sense when the list is in date order.
-        final byDay = !query.sort.byAmount;
-        final items = byDay ? groupByDay(rows) : [...rows];
         final hasMore = all.length >= query.limit;
+
+        Widget tile(Expense e) => expenseTile(
+          context,
+          expense: e,
+          category: e.categoryId == null ? null : categories[e.categoryId],
+          payer: e.userId == me ? 'You' : (names[e.userId] ?? 'Member'),
+          currency: widget.currency,
+          mine: e.userId == me,
+          paidBy: true,
+          categoryColor: e.categoryId == null ? null : colors[e.categoryId],
+        );
+
+        Widget card(List<Expense> list) => Card(
+          child: Column(
+            children: [
+              for (var i = 0; i < list.length; i++) ...[
+                if (i > 0) const Divider(),
+                tile(list[i]),
+              ],
+            ],
+          ),
+        );
+
+        // Day cards only make sense when the list is in date order.
+        final sections = <Widget>[];
+        if (query.sort.byAmount) {
+          sections.add(card(rows));
+        } else {
+          for (final item in groupByDay(rows)) {
+            if (item is DateTime) {
+              sections.add(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+                  child: Text(
+                    formatDayHeader(item),
+                    style: theme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              );
+              sections.add(
+                card([
+                  for (final e in rows)
+                    if (e.spentOn == item) e,
+                ]),
+              );
+            }
+          }
+        }
 
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(historyProvider),
-          child: ListView.builder(
+          child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: items.length + (hasMore ? 1 : 0),
-            itemBuilder: (context, i) {
-              if (i == items.length) {
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: OutlinedButton(
-                    onPressed: () =>
-                        setState(() => _limit += HistoryQuery.pageSize),
-                    child: const Text('Load more'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              ...sections,
+              if (hasMore) ...[
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: scheme.surfaceContainerLowest,
+                    side: BorderSide(color: scheme.outlineVariant),
                   ),
-                );
-              }
-              final item = items[i];
-              if (item is DateTime) return DayHeader(item);
-              final e = item as Expense;
-              return expenseTile(
-                context,
-                expense: e,
-                category: e.categoryId == null
-                    ? null
-                    : categories[e.categoryId],
-                payer: e.userId == me ? 'You' : (names[e.userId] ?? 'Member'),
-                currency: widget.currency,
-                mine: e.userId == me,
-              );
-            },
+                  onPressed: () =>
+                      setState(() => _limit += HistoryQuery.pageSize),
+                  child: const Text('Load more'),
+                ),
+              ],
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// A rounded filter button. Green-tinted with a green border while its filter
+/// is applied.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.icon,
+    required this.label,
+    required this.active,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = active ? scheme.onPrimaryContainer : scheme.onSurface;
+    return Material(
+      color: active ? scheme.primaryContainer : scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: active ? scheme.primary : scheme.outlineVariant,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: fg),
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
