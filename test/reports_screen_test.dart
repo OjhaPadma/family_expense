@@ -108,16 +108,16 @@ void main() {
     expect(find.text('INR 400.00'), findsOneWidget);
     expect(find.text('2 expenses'), findsOneWidget);
     expect(find.text('Income'), findsOneWidget);
-    expect(find.text('INR 1000.00'), findsOneWidget);
-    expect(find.text('Savings'), findsOneWidget);
-    expect(find.text('INR 600.00'), findsOneWidget);
+    expect(find.text('+INR 1000.00'), findsOneWidget);
+    expect(find.text('Saved this month'), findsOneWidget);
+    expect(find.text('+INR 600.00'), findsOneWidget);
 
     // category list: name, share and amount all as text
     expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('75%'), findsWidgets);
-    expect(find.text('INR 300.00'), findsWidgets);
+    expect(find.textContaining('(75%)'), findsWidgets);
+    expect(find.textContaining('INR 300.00'), findsWidgets);
     expect(find.text('Groceries'), findsOneWidget);
-    expect(find.text('INR 100.00'), findsWidgets);
+    expect(find.textContaining('INR 100.00'), findsWidgets);
 
     // member list: "You" for the signed-in user, the profile name for others
     expect(find.text('You'), findsWidgets);
@@ -159,7 +159,7 @@ void main() {
     await h.pump(tester);
     expect(h.trendKeys.last.months, 6);
 
-    await tester.tap(find.text('12 months'));
+    await tester.tap(find.text('12M'));
     await tester.pumpAndSettle();
 
     expect(h.trendKeys.last.months, 12);
@@ -208,7 +208,7 @@ void main() {
     await h.pump(tester);
 
     expect(find.text('Uncategorized'), findsOneWidget);
-    expect(find.text('100%'), findsWidgets);
+    expect(find.textContaining('(100%)'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }
