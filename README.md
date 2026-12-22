@@ -1,5 +1,7 @@
 # Family Expense
 
+[![CI](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml/badge.svg)](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml) ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter) ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
 A shared expense tracker for a household. Everyone in the family adds expenses
 and income to one ledger and sees the same totals, budget and reports.
 
@@ -98,6 +100,9 @@ flutter test
 Tests use fake repositories injected through Riverpod overrides, so they need
 no network and no `.dev.env`.
 
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (137
+tests) on every push to main or develop and on every pull request.
+
 ## Project layout
 
 ```
@@ -123,3 +128,7 @@ The live Supabase project owns the schema, row security and SQL functions. The
 `supabase/` folder keeps a record of them as migrations. Money is stored as
 `numeric(12,2)`, and monthly totals and report figures are computed in SQL, not
 added up in Dart. See [supabase/README.md](supabase/README.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
