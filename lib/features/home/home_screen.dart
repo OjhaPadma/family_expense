@@ -472,137 +472,113 @@ class _Summary extends StatelessWidget {
     final count = balance.expenseCount;
 
     const amountStyle = TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeight.w700,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
       fontFeatures: tabularFigures,
     );
 
+    Widget tile({
+      required String label,
+      required String value,
+      required Color color,
+      VoidCallback? onTap,
+    }) {
+      return Card(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: theme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (onTap != null)
+                      Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: amountStyle.copyWith(color: color)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The hero: the one number that matters, with no card around it.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Spent in $monthName', style: theme.bodyMedium),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '$currency ${formatAmount(balance.spent)}',
+                  style: TextStyle(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    letterSpacing: -0.5,
+                    fontFeatures: tabularFigures,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                '$count ${count == 1 ? 'expense' : 'expenses'}',
+                style: theme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: Material(
-                  color: money.savedContainer,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: scheme.outlineVariant),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: onOpenIncome,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Income',
-                                  style: theme.bodySmall?.copyWith(
-                                    color: money.onSavedContainer,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right,
-                                size: 18,
-                                color: money.saved,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              '+$currency ${formatAmount(balance.income)}',
-                              style: amountStyle.copyWith(color: money.saved),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                child: tile(
+                  label: 'Income',
+                  value: '+$currency ${formatAmount(balance.income)}',
+                  color: money.saved,
+                  onTap: onOpenIncome,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Spent in $monthName', style: theme.bodySmall),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '$currency ${formatAmount(balance.spent)}',
-                            style: amountStyle,
-                          ),
-                        ),
-                        Text(
-                          '$count ${count == 1 ? 'expense' : 'expenses'}',
-                          style: theme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
+                child: tile(
+                  label: saved ? 'Saved this month' : 'Overspent this month',
+                  value:
+                      '${saved ? '+' : ''}$currency '
+                      '${formatAmount(balance.balance)}',
+                  color: saved ? money.saved : money.over,
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Material(
-          color: saved ? money.savedContainer : money.overContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: scheme.outlineVariant),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(
-                  saved ? Icons.savings_outlined : Icons.trending_down,
-                  color: saved ? money.saved : money.over,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    saved ? 'Saved this month' : 'Overspent this month',
-                    style: theme.titleMedium?.copyWith(
-                      fontSize: 16,
-                      color: saved
-                          ? money.onSavedContainer
-                          : money.onOverContainer,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '${saved ? '+' : ''}$currency '
-                      '${formatAmount(balance.balance)}',
-                      style: amountStyle.copyWith(
-                        color: saved ? money.saved : money.over,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],
