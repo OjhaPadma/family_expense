@@ -672,7 +672,7 @@ class _BudgetSection extends StatelessWidget {
           final warn = s.state == BudgetState.warning;
           final barColor = switch (s.state) {
             BudgetState.over => money.over,
-            BudgetState.warning => const Color(0xFFF9A825),
+            BudgetState.warning => money.warning,
             _ => money.saved,
           };
           final progress = ((s.usedPercent ?? 0) / 100).clamp(0, 1).toDouble();
