@@ -139,12 +139,9 @@ ThemeData _build(Brightness brightness) {
   final textTheme = Typography.material2021().black
       .apply(bodyColor: text, displayColor: text)
       .copyWith(
-        // Recursive is a variable font; wght picks the weight.
         headlineMedium: TextStyle(
-          fontFamily: 'Recursive',
           fontSize: 28,
-          fontWeight: FontWeight.w700,
-          fontVariations: const [FontVariation('wght', 700)],
+          fontWeight: FontWeight.w600,
           color: text,
         ),
         titleMedium: TextStyle(

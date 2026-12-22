@@ -80,9 +80,6 @@ flutter:
           weight: 500
         - asset: assets/fonts/Poppins-SemiBold.ttf
           weight: 600
-    - family: Recursive
-      fonts:
-        - asset: assets/fonts/Recursive.ttf
 
   assets:
     - assets/expenz_symbol.png
