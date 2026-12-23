@@ -28,27 +28,29 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
   final Color overContainer;
   final Color onOverContainer;
 
+  // Teal & Slate palette. Light values are darkened a little from the mockup
+  // so 14-16 px amounts keep 4.5:1 contrast on white.
   static const light = MoneyColors(
-    saved: Color(0xFF2E7D32),
-    over: Color(0xFFC62828),
-    warning: Color(0xFF835400),
-    savedContainer: Color(0xFFE8F5E9),
-    onSavedContainer: Color(0xFF1B5E20),
-    warningContainer: Color(0xFFFFF8E1),
-    onWarningContainer: Color(0xFF462B00),
-    overContainer: Color(0xFFFFEBEE),
-    onOverContainer: Color(0xFF8E0000),
+    saved: Color(0xFF1F8A4C),
+    over: Color(0xFFC93B3B),
+    warning: Color(0xFF9A6212),
+    savedContainer: Color(0xFFE3F4EA),
+    onSavedContainer: Color(0xFF14532D),
+    warningContainer: Color(0xFFFFF4DC),
+    onWarningContainer: Color(0xFF5C3A00),
+    overContainer: Color(0xFFFDEBEB),
+    onOverContainer: Color(0xFF8A1F1F),
   );
   static const dark = MoneyColors(
-    saved: Color(0xFF81C784),
-    over: Color(0xFFEF9A9A),
-    warning: Color(0xFFFFD54F),
-    savedContainer: Color(0xFF1B3B1E),
-    onSavedContainer: Color(0xFFC8E6C9),
-    warningContainer: Color(0xFF3D2E0A),
-    onWarningContainer: Color(0xFFFFE082),
-    overContainer: Color(0xFF4A1818),
-    onOverContainer: Color(0xFFFFCDD2),
+    saved: Color(0xFF6FD39A),
+    over: Color(0xFFF08A8A),
+    warning: Color(0xFFF2C26B),
+    savedContainer: Color(0xFF12301F),
+    onSavedContainer: Color(0xFFC6F0D6),
+    warningContainer: Color(0xFF3A2C0C),
+    onWarningContainer: Color(0xFFFBE3B0),
+    overContainer: Color(0xFF451A1A),
+    onOverContainer: Color(0xFFFAD0D0),
   );
 
   @override
@@ -99,51 +101,47 @@ extension MoneyColorsContext on BuildContext {
 
 ThemeData _build(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  // Colours from the Stitch design: soft green-tinted surfaces and a green
-  // accent (the same green for the Add button).
-  final background = dark ? const Color(0xFF121912) : const Color(0xFFF4FAF4);
-  final card = dark ? const Color(0xFF1E1E1E) : Colors.white;
-  final text = dark ? const Color(0xFFF4EFEA) : const Color(0xFF241912);
-  final accent = dark ? const Color(0xFF81C784) : const Color(0xFF2E7D32);
-  final outline = dark ? const Color(0xFF3D3834) : const Color(0xFFDEC1AF);
-  const brandGreen = Color(0xFF2E7D32);
+  // Teal & Slate: cool slate-tinted neutrals and one teal brand colour.
+  final background = dark ? const Color(0xFF0E1618) : const Color(0xFFF5F8F8);
+  final card = dark ? const Color(0xFF162225) : Colors.white;
+  final text = dark ? const Color(0xFFE6EEF0) : const Color(0xFF12202A);
+  final secondaryText = dark
+      ? const Color(0xFF9FB0B5)
+      : const Color(0xFF52636E);
+  final accent = dark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E);
+  final outline = dark ? const Color(0xFF263538) : const Color(0xFFD9E3E3);
 
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xFF2E7D32),
+        seedColor: const Color(0xFF0F766E),
         brightness: brightness,
       ).copyWith(
         primary: accent,
-        onPrimary: dark ? const Color(0xFF003909) : Colors.white,
+        onPrimary: dark ? const Color(0xFF042F2A) : Colors.white,
         primaryContainer: dark
-            ? const Color(0xFF1B3B1E)
-            : const Color(0xFFE8F5E9),
+            ? const Color(0xFF123733)
+            : const Color(0xFFE1F1EF),
         onPrimaryContainer: dark
-            ? const Color(0xFFC8E6C9)
-            : const Color(0xFF1B5E20),
+            ? const Color(0xFFB8F5EA)
+            : const Color(0xFF0A4A45),
         outlineVariant: outline,
         surface: background,
         onSurface: text,
-        onSurfaceVariant: dark
-            ? const Color(0xFFC9BFB7)
-            : const Color(0xFF574235),
+        onSurfaceVariant: secondaryText,
         surfaceContainerLowest: card,
         surfaceContainerHighest: dark
-            ? const Color(0xFF283529)
-            : const Color(0xFFEFF7F0),
-        error: dark ? const Color(0xFFEF9A9A) : const Color(0xFFC62828),
+            ? const Color(0xFF1F3033)
+            : const Color(0xFFEAF1F1),
+        error: dark ? const Color(0xFFF08A8A) : const Color(0xFFC93B3B),
       );
 
   // One family, four sizes (28, 18, 14, 12), two weights.
   final textTheme = Typography.material2021().black
       .apply(bodyColor: text, displayColor: text)
       .copyWith(
-        // Recursive is a variable font; wght picks the weight.
         headlineMedium: TextStyle(
-          fontFamily: 'Recursive',
           fontSize: 28,
-          fontWeight: FontWeight.w700,
-          fontVariations: const [FontVariation('wght', 700)],
+          fontWeight: FontWeight.w600,
           color: text,
         ),
         titleMedium: TextStyle(
@@ -152,7 +150,7 @@ ThemeData _build(Brightness brightness) {
           color: text,
         ),
         bodyMedium: TextStyle(fontSize: 14, color: text),
-        bodySmall: TextStyle(fontSize: 12, color: text.withValues(alpha: 0.7)),
+        bodySmall: TextStyle(fontSize: 12, color: secondaryText),
       );
 
   return ThemeData(
@@ -198,7 +196,7 @@ ThemeData _build(Brightness brightness) {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: dark ? accent : brandGreen,
+      backgroundColor: accent,
       foregroundColor: scheme.onPrimary,
       shape: const CircleBorder(),
     ),
@@ -214,10 +212,10 @@ ThemeData _build(Brightness brightness) {
   );
 }
 
-/// The app's light theme: green on soft green-white surfaces (Stitch design).
+/// The app's light theme: teal on cool slate-white surfaces (Teal & Slate).
 final lightTheme = _build(Brightness.light);
 
-/// The dark theme. Stitch uses #121912 (a green-tinged near-black) rather than pure black.
+/// The dark theme. Teal & Slate uses #0E1618 (a teal-tinged near-black) rather than pure black.
 final darkTheme = _build(Brightness.dark);
 
 /// The device's saved preferences. `main` overrides this with the real

@@ -124,7 +124,7 @@ void main() {
     expect(find.text('Asha'), findsWidgets);
 
     expect(find.text('Month by month'), findsOneWidget);
-    expect(find.textContaining('Day by day in'), findsOneWidget);
+    expect(find.textContaining('Day by day'), findsNothing);
     expect(h.reportKeys.last.month, month);
   });
 
@@ -135,7 +135,7 @@ void main() {
     await h.pump(tester);
 
     final name = DateFormat.MMMM().format(month);
-    expect(find.text('No expenses in $name.'), findsNWidgets(3)); // category, person, daily
+    expect(find.text('No expenses in $name.'), findsNWidgets(2)); // category, person
     expect(find.text('Month by month'), findsOneWidget);
     expect(find.byType(Scrollable), findsWidgets);
   });

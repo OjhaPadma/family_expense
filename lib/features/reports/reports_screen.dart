@@ -15,18 +15,19 @@ import '../summary/month_picker.dart';
 import '../summary/month_balance.dart';
 import 'report_data.dart';
 
-// Fallback colours (the Stitch category colours) for categories that have none.
+// Fallback colours for categories that have none, picked to sit with the
+// Teal & Slate theme.
 const _palette = [
-  Color(0xFF1565C0),
-  Color(0xFF00695C),
-  Color(0xFF2E7D32),
-  Color(0xFF6A1B9A),
-  Color(0xFFF57F17),
-  Color(0xFFAD1457),
-  Color(0xFFC62828),
-  Color(0xFF546E7A),
+  Color(0xFF0F766E),
+  Color(0xFF2563EB),
+  Color(0xFFD97706),
+  Color(0xFF7C3AED),
+  Color(0xFFDB2777),
+  Color(0xFF0891B2),
+  Color(0xFFC93B3B),
+  Color(0xFF64748B),
 ];
-const _uncategorized = Color(0xFF9E9E9E);
+const _uncategorized = Color(0xFF94A3B8);
 
 /// Monthly spending reports. Every figure comes from the database; the charts
 /// only draw them. Each chart has a text list beside it, so nothing depends on
@@ -153,21 +154,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       data: _trendChart,
                     ),
               ),
-              _Section(
-                title: 'Day by day in $monthName',
-                child: categories.value?.isEmpty ?? false
-                    ? _empty('No expenses in $monthName.')
-                    : ref
-                          .watch(dailyTotalsProvider(_key))
-                          .when(
-                            loading: _loading,
-                            error: (_, _) => _retry(
-                              'Could not load daily spending.',
-                              () => ref.invalidate(dailyTotalsProvider),
-                            ),
-                            data: _dailyChart,
-                          ),
-              ),
             ],
           ),
         ),
@@ -197,9 +183,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               data: (b) {
                 final n = b.expenseCount;
                 final big = text.headlineMedium?.copyWith(
-                  fontSize: 22,
+                  fontSize: 28,
                   fontFeatures: tabularFigures,
                 );
+                final medium = big?.copyWith(fontSize: 20);
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -240,7 +227,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   '+$_currency ${formatAmount(b.income)}',
-                                  style: big?.copyWith(color: money.saved),
+                                  style: medium?.copyWith(color: money.saved),
                                 ),
                               ),
                             ],
@@ -520,78 +507,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     );
   }
 
-  Widget _dailyChart(List<DayPoint> points) {
-    final monthAbbrev = DateFormat.MMM().format(_month);
-    return Semantics(
-      label:
-          'Line chart of daily spending in ${DateFormat.MMMM().format(_month)}.',
-      child: ExcludeSemantics(
-        child: SizedBox(
-          height: 200,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 24, 0),
-            child: LineChart(
-              LineChartData(
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 5,
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          '${value.toInt()}',
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => [
-                      for (final s in spots)
-                        LineTooltipItem(
-                          '${s.x.toInt()} $monthAbbrev\n$_currency ${formatAmount(s.y)}',
-                          const TextStyle(
-                            fontFeatures: tabularFigures,
-                            color: Colors.white,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: [
-                      for (var i = 0; i < points.length; i++)
-                        FlSpot((i + 1).toDouble(), points[i].total.toDouble()),
-                    ],
-                    color: Theme.of(context).colorScheme.primary,
-                    barWidth: 3,
-                    isCurved: false,
-                    dotData: const FlDotData(show: false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   FlTitlesData _titles(
     String Function(int) label,
     int count, {
@@ -704,19 +619,19 @@ class _RangeToggle extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           onTap: () => onChanged(months),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 32, minWidth: 40),
+            constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
-              color: on ? scheme.surfaceContainerLowest : null,
+              color: on ? scheme.primary : null,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: on ? scheme.onSurface : scheme.onSurfaceVariant,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: on ? scheme.onPrimary : scheme.onSurfaceVariant,
               ),
             ),
           ),

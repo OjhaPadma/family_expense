@@ -56,10 +56,10 @@ The bottom bar has four tabs:
 | --- | --- |
 | **Home** | This month at a glance: income, spending, savings, budget and the latest expenses |
 | **History** | Every expense, with search, filters and sorting |
-| **Reports** | Charts: by category, by person, month by month, day by day |
+| **Reports** | Charts: by category, by person, month by month |
 | **Settings** | Your name, family, appearance, currency, sign out |
 
-The round green **+** button appears on Home and History. Tap it to add an
+The round teal **+** button appears on Home and History. Tap it to add an
 expense or income.
 
 ---
@@ -81,9 +81,9 @@ If something is wrong, the form stays open with a message. Fix it and save again
 Only your own expenses can be changed. Other people's rows do nothing when tapped.
 
 **Edit:** tap your expense, change the fields and tap **Save Changes**.
-(Long-press and choose **Edit** also works.)
+(You can also tap the three dots on the right of your expense and choose **Edit**, or long-press it.)
 
-**Delete:** swipe your expense to the left, or long-press and choose **Delete**.
+**Delete:** tap the three dots on the right of your expense and choose **Delete**. Swiping it to the left or long-pressing it also works.
 Confirm in the dialog. The row disappears and a message offers **Undo** for
 5 seconds. If you do nothing, it is deleted for good.
 
@@ -97,7 +97,7 @@ Confirm in the dialog. The row disappears and a message offers **Undo** for
 3. Optionally add a note (up to 200 characters) and set the date.
 4. Tap **Save**.
 
-To see all income, tap the green **Income** card on Home. Tap your own entry to
+To see all income, tap the **Income** card on Home. Tap your own entry to
 edit it, or swipe it left or long-press it to delete (with the same 5-second Undo).
 
 ---
@@ -108,8 +108,10 @@ From top to bottom:
 
 1. **Header:** your family name, member count and the invite button.
 2. **Month bar:** use the arrows to look at earlier months. You cannot go past the current month.
-3. **Income** (green) and **Spent** cards for the chosen month, with the number of expenses.
-4. **Saved this month** (green) or **Overspent this month** (red): income minus spending.
+3. **Spent in <month>:** the large figure at the top, with the number of expenses.
+4. **Income** and **Saved this month** (or **Overspent this month**): two cards under it.
+   Saved is income minus spending; the amount is green when you saved and red when you overspent.
+   Tap the Income card to see all income.
 5. **Budget card:** see section 7.
 6. **Recent expenses:** the latest five, grouped by day, each showing
    "Category · paid by name". Tap **View all** to open History.
@@ -162,7 +164,6 @@ Open the **Reports** tab and pick a month with the arrows.
 - **By person:** who paid how much, as bars with percentages.
 - **Month by month:** the last 6 or 12 months (switch with **6M / 12M**). Tap a
   bar to open History for that month.
-- **Day by day:** a line showing spending across the days of the month.
 
 A month with no expenses shows "No expenses in <month>".
 

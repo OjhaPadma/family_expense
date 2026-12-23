@@ -50,7 +50,7 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  /// Long-press menu: an alternative to swiping, usable with a screen reader.
+  /// Long-press menu (the same actions as the row's More button): an alternative to swiping, usable with a screen reader.
   Future<void> showExpenseActions(Expense e) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -121,21 +121,61 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '$currency ${formatAmount(expense.amount)}',
-            style: const TextStyle(
-              fontFeatures: tabularFigures,
-              fontWeight: FontWeight.w600,
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$currency ${formatAmount(expense.amount)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontFeatures: tabularFigures,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ),
-          ),
-          if (mine) ...[
-            const SizedBox(width: 2),
-            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+            if (mine)
+              PopupMenuButton<String>(
+                tooltip: 'More actions',
+                icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
+                iconSize: 20,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+                onSelected: (action) async {
+                  if (action == 'edit') {
+                    await editExpense(expense);
+                  } else if (action == 'delete' && await confirmDelete()) {
+                    deleteWithUndo(expense.id);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Edit'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Delete'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ],
+              ),
           ],
-        ],
+        ),
       ),
       onTap: mine ? () => editExpense(expense) : null,
       onLongPress: mine ? () => showExpenseActions(expense) : null,

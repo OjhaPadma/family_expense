@@ -432,6 +432,30 @@ void main() {
       expect(repo.deleted, ['1']);
     });
 
+    testWidgets('the More button offers Edit and Delete on your own rows only',
+        (tester) async {
+      final repo = _FakeExpenseRepository();
+      await _pump(tester, feed: threeRows, repo: repo);
+
+      // threeRows has two of your own expenses and one by someone else.
+      expect(find.byTooltip('More actions'), findsNWidgets(2));
+
+      await tester.tap(find.byTooltip('More actions').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this expense?'), findsOneWidget);
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(repo.deleted.length, 1);
+    });
+
     testWidgets("long-press on someone else's expense shows no menu",
         (tester) async {
       await _pump(tester, feed: threeRows, repo: _FakeExpenseRepository());
