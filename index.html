@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <title>Family Expense: email confirmation</title>
+  <link rel="icon" href="logo.png">
+  <style>
+    @font-face { font-family: Poppins; font-weight: 400; font-display: swap; src: url(fonts/Poppins-Regular.ttf); }
+    @font-face { font-family: Poppins; font-weight: 600; font-display: swap; src: url(fonts/Poppins-SemiBold.ttf); }
+
+    /* Teal & Slate, the same values as lib/app/theme.dart */
+    :root {
+      --bg: #f5f8f8; --card: #ffffff; --text: #12202a; --muted: #52636e;
+      --accent: #0f766e; --outline: #d9e3e3;
+      --ok-bg: #e3f4ea; --ok-text: #14532d; --err-bg: #fdebeb; --err-text: #8a1f1f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1618; --card: #162225; --text: #e6eef0; --muted: #9fb0b5;
+        --accent: #5eead4; --outline: #263538;
+        --ok-bg: #12301f; --ok-text: #c6f0d6; --err-bg: #451a1a; --err-text: #fad0d0;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: var(--bg); color: var(--text);
+      font: 400 14px/1.6 Poppins, system-ui, -apple-system, Roboto, sans-serif;
+    }
+    main {
+      width: 100%; max-width: 420px; background: var(--card);
+      border: 1px solid var(--outline); border-radius: 16px; padding: 32px 24px;
+    }
+    header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; }
+    header img { width: 36px; height: 36px; }
+    header span { color: var(--accent); font-weight: 600; font-size: 18px; }
+    .badge {
+      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .badge svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .ok .badge { background: var(--ok-bg); color: var(--ok-text); }
+    .err .badge { background: var(--err-bg); color: var(--err-text); }
+    h1 { font-size: 18px; font-weight: 600; text-align: center; margin: 0 0 8px; }
+    p { margin: 0; text-align: center; color: var(--muted); }
+    ol { margin: 24px 0 0; padding: 16px 0 0 1.4em; border-top: 1px solid var(--outline); }
+    li + li { margin-top: 8px; }
+    strong { font-weight: 600; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="logo.png" alt="">
+      <span>Family Expense</span>
+    </header>
+
+    <section id="ok" class="ok">
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1>Your email is confirmed</h1>
+      <p>Your account is ready. You can close this page.</p>
+      <ol>
+        <li>Go back to the Family Expense app.</li>
+        <li>Tap <strong>Sign in</strong> and use the email and password you just chose.</li>
+      </ol>
+    </section>
+
+    <section id="err" class="err" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v8M12 18h.01"/></svg></div>
+      <h1>This link didn't work</h1>
+      <p id="err-detail">The link may have expired or already been used.</p>
+      <ol>
+        <li>Go back to the Family Expense app and try to sign in. If your email was already confirmed, it will work.</li>
+        <li>If the app says your email isn't confirmed, use <strong>Create account</strong> again with the same email to get a new link, then open only the newest email.</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    // Supabase sends people here after checking the link. On failure it adds
+    // error details to the address; on success it may add a one-time code or
+    // tokens. This page never reads or sends those: it only checks whether an
+    // error was reported, then clears the address so nothing stays in history.
+    (function () {
+      var query = new URLSearchParams(location.search);
+      var hash = new URLSearchParams(location.hash.slice(1));
+      var code = query.get('error_code') || hash.get('error_code') ||
+                 query.get('error') || hash.get('error');
+      if (code) {
+        document.getElementById('ok').hidden = true;
+        document.getElementById('err').hidden = false;
+        if (code === 'otp_expired') {
+          document.getElementById('err-detail').textContent =
+            'This confirmation link has expired or was already used.';
+        }
+      }
+      if (location.search || location.hash) {
+        history.replaceState(null, '', location.pathname);
+      }
+    })();
+  </script>
+</body>
+</html>
