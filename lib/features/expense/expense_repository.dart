@@ -4,6 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../main.dart';
 
+/// Stands for "no category" in a list of category ids to filter by.
+const uncategorizedId = 'none';
+
 class ExpenseRepository {
   /// [amount] is a `double` only to cross into Supabase's `numeric` column. The
   /// form limits it to two decimals. Do not do arithmetic on it.
@@ -70,7 +73,8 @@ class ExpenseRepository {
   ///
   /// [search] matches the note (case-insensitive) or any category in
   /// [searchCategoryIds] (the ids of categories whose name matches; the caller
-  /// resolves names to ids). [categoryIds] restricts to those categories. [from]
+  /// resolves names to ids). [categoryIds] restricts to those categories
+  /// ([uncategorizedId] for expenses without one). [from]
   /// and [to] are inclusive days. [limit] caps the rows returned.
   Future<List<Map<String, dynamic>>> search({
     required String familyId,
@@ -84,7 +88,17 @@ class ExpenseRepository {
     int limit = 50,
   }) async {
     var q = supabase.from('expenses').select().eq('family_id', familyId);
-    if (categoryIds.isNotEmpty) q = q.inFilter('category_id', categoryIds);
+    final ids = [
+      for (final id in categoryIds)
+        if (id != uncategorizedId) id,
+    ];
+    if (ids.length == categoryIds.length) {
+      if (ids.isNotEmpty) q = q.inFilter('category_id', ids);
+    } else if (ids.isEmpty) {
+      q = q.isFilter('category_id', null);
+    } else {
+      q = q.or('category_id.is.null,category_id.in.(${ids.join(',')})');
+    }
     if (from != null) q = q.gte('spent_on', _day(from));
     if (to != null) q = q.lte('spent_on', _day(to));
     final term = search.trim();

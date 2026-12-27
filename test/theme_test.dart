@@ -39,10 +39,10 @@ void main() {
   });
 
   test(
-    'the dark theme uses the #121912 surface (dark green-black from the Stitch design)',
+    'the dark theme uses the #0E1618 surface (teal-tinged near-black, Teal & Slate)',
     () {
       expect(darkTheme.brightness, Brightness.dark);
-      expect(darkTheme.colorScheme.surface, const Color(0xFF121912));
+      expect(darkTheme.colorScheme.surface, const Color(0xFF0E1618));
     },
   );
 }

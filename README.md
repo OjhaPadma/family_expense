@@ -27,7 +27,7 @@ Riverpod and navigation is go_router.
   theme, and the family currency (admin only).
 - **Live updates:** the expense feed uses Supabase Realtime.
 
-The UI follows a Stitch design (green theme, Poppins and Recursive fonts).
+The UI follows a Stitch design (Teal & Slate theme, Poppins font).
 
 Not in this version: receipts, push notifications, offline use, recurring
 expenses, CSV export, settling up, app lock and per-category budgets.

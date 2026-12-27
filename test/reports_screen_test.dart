@@ -124,7 +124,7 @@ void main() {
     expect(find.text('Asha'), findsWidgets);
 
     expect(find.text('Month by month'), findsOneWidget);
-    expect(find.textContaining('Day by day in'), findsOneWidget);
+    expect(find.textContaining('Day by day'), findsNothing);
     expect(h.reportKeys.last.month, month);
   });
 
@@ -135,7 +135,7 @@ void main() {
     await h.pump(tester);
 
     final name = DateFormat.MMMM().format(month);
-    expect(find.text('No expenses in $name.'), findsNWidgets(3)); // category, person, daily
+    expect(find.text('No expenses in $name.'), findsNWidgets(2)); // category, person
     expect(find.text('Month by month'), findsOneWidget);
     expect(find.byType(Scrollable), findsWidgets);
   });
@@ -210,5 +210,19 @@ void main() {
     expect(find.text('Uncategorized'), findsOneWidget);
     expect(find.textContaining('(100%)'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping Uncategorized opens History filtered to it',
+      (tester) async {
+    final h = _Harness()
+      ..categories = const [
+        CategoryTotal(categoryId: null, name: null, total: 400, share: 100),
+      ];
+    await h.pump(tester);
+
+    await tester.tap(find.text('Uncategorized'));
+    await tester.pumpAndSettle();
+
+    expect(h.lastLocation, contains('category=none'));
   });
 }

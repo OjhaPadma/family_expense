@@ -5,12 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/money.dart';
 import '../../core/undo_delete.dart';
 import '../auth/auth_repository.dart';
+import '../../app/theme.dart';
 import '../expense/expense_actions.dart' show DayHeader;
 import '../family/member_names.dart';
 import 'add_income_flow.dart';
 import 'income.dart';
-
-const _incomeColor = Color(0xFF2E7D32);
 
 /// The family's income, newest first, grouped by day. The person who added an
 /// entry can edit it (tap) or delete it (swipe or long-press, with Undo).
@@ -155,9 +154,9 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                   subtitle: Text('${i.source} · $payer'),
                   trailing: Text(
                     '+${widget.currency} ${formatAmount(i.amount)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFeatures: tabularFigures,
-                      color: _incomeColor,
+                      color: context.money.saved,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

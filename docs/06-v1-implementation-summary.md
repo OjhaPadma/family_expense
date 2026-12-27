@@ -138,7 +138,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 | Income | In V1, visible to the whole family, editable only by its author. |
 | Currency | Admin only, symbol change without conversion. |
 | Settings scope | Core only; app lock and export deferred. |
-| Site URL | Option C (leave the default) until all features are done. |
+| Site URL | Option A: hosted "Email confirmed" page on GitHub Pages (`gh-pages` branch), set 2026-12-25. |
 
 ## 6. Testing
 
@@ -168,7 +168,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 - Release signing key (release builds use the debug key).
 - Generate the launcher icon (`flutter_launcher_icons` is configured for Android).
 - An SMTP provider for confirmation emails.
-- Site URL: option A (hosted "Email confirmed" page) or B (deep link into the app) before inviting family. Today links land on `localhost:3000`; confirmation still works.
+- Confirmation page: try a real sign-up and open the emailed link on a phone (the redirect has only been checked with an invalid link).
 - Supabase staging project, backups, and leaked-password protection.
 - The device test and the two-user test.
 

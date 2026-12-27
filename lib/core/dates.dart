@@ -41,3 +41,10 @@ enum DatePreset { all, thisWeek, thisMonth, lastMonth, thisYear, custom }
       return null;
   }
 }
+
+/// The last day a date picker offers: today, or [selected] when that is later
+/// (saved from a timezone ahead of this one), which the picker requires.
+DateTime lastPickableDay(DateTime selected, {DateTime? today}) {
+  final now = today ?? DateTime.now();
+  return selected.isAfter(now) ? selected : now;
+}

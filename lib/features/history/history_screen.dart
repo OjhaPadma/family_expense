@@ -10,6 +10,7 @@ import '../auth/auth_repository.dart';
 import '../expense/category_repository.dart';
 import '../expense/expense.dart';
 import '../expense/expense_actions.dart';
+import '../expense/expense_repository.dart';
 import '../family/member_names.dart';
 import 'history_query.dart';
 
@@ -147,7 +148,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
                   child: ListView(
                     shrinkWrap: true,
                     children: [
-                      for (final c in categories)
+                      for (final c in [
+                        ...categories,
+                        const Category(
+                          id: uncategorizedId,
+                          name: 'Uncategorized',
+                        ),
+                      ])
                         CheckboxListTile(
                           value: selected.contains(c.id),
                           title: Text(c.name),
