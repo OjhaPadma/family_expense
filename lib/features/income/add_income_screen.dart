@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/amount.dart';
 import '../../core/app_failure.dart';
+import '../../core/dates.dart';
 import '../../core/money.dart';
 import 'income.dart';
 
@@ -61,7 +62,7 @@ class _AddIncomeScreenState extends ConsumerState<AddIncomeScreen> {
       context: context,
       initialDate: _receivedOn,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      lastDate: lastPickableDay(_receivedOn),
     );
     if (picked != null) setState(() => _receivedOn = picked);
   }

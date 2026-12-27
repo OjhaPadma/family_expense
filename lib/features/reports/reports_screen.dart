@@ -315,7 +315,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   if (event is! FlTapUpEvent) return;
                   final i = response?.touchedSection?.touchedSectionIndex;
                   if (i != null && i >= 0 && i < list.length) {
-                    _openHistory(_month, categoryId: list[i].categoryId);
+                    _openHistory(
+                      _month,
+                      categoryId: list[i].categoryId ?? uncategorizedId,
+                    );
                   }
                 },
               ),
@@ -329,7 +332,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       children: [
         for (var i = 0; i < list.length; i++)
           InkWell(
-            onTap: () => _openHistory(_month, categoryId: list[i].categoryId),
+            onTap: () => _openHistory(
+              _month,
+              categoryId: list[i].categoryId ?? uncategorizedId,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 32),
               child: Row(

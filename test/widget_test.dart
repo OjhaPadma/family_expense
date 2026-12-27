@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:family_expense/app/theme.dart';
 import 'package:family_expense/features/auth/auth_repository.dart';
 import 'package:family_expense/features/auth/login_screen.dart';
 import 'package:family_expense/features/expense/add_expense_screen.dart';
 import 'package:family_expense/features/expense/category_repository.dart';
 import 'package:family_expense/features/expense/expense.dart';
 import 'package:family_expense/features/expense/expense_repository.dart';
+import 'package:family_expense/features/family/family_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -257,5 +261,67 @@ void main() {
       expect(find.text('Choose a category'), findsOneWidget);
       expect(expenses.edited, isEmpty);
     });
+
+    for (final (name, load) in [
+      ('loading', () => Completer<List<Category>>().future),
+      ('failed', () => Future<List<Category>>.error('offline')),
+    ]) {
+      testWidgets('cannot save while categories are $name', (tester) async {
+        await tester.pumpWidget(ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            categoriesProvider('fam-1').overrideWith((ref) => load()),
+          ],
+          child: const MaterialApp(home: AddExpenseScreen(familyId: 'fam-1')),
+        ));
+        await tester.pump();
+
+        final save = tester.widget<ButtonStyleButton>(find.ancestor(
+          of: find.text('Save Expense'),
+          matching: find.bySubtype<ButtonStyleButton>(),
+        ));
+        expect(save.onPressed, isNull);
+      });
+    }
+
+    testWidgets('the date picker opens for a day after today', (tester) async {
+      await openScreen(
+        tester,
+        initial: Expense(
+          id: 'e1',
+          userId: 'u1',
+          categoryId: 'cat-1',
+          amount: 5,
+          note: null,
+          spentOn: DateTime.now().add(const Duration(days: 1)),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.calendar_today));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+    });
+  });
+
+  testWidgets('screen titles follow the dark theme', (tester) async {
+    for (final (screen, title) in [
+      (const AddExpenseScreen(familyId: 'fam-1'), 'Add Expense'),
+      (FamilySetupScreen(onComplete: (_) {}), 'Set up your family'),
+    ]) {
+      await tester.pumpWidget(ProviderScope(
+        key: UniqueKey(),
+        overrides: [
+          categoriesProvider('fam-1').overrideWith((ref) async => []),
+        ],
+        child: MaterialApp(theme: darkTheme, home: screen),
+      ));
+      await tester.pumpAndSettle();
+
+      final color = DefaultTextStyle.of(tester.element(find.text(title)))
+          .style
+          .color;
+      expect(color, darkTheme.appBarTheme.titleTextStyle!.color, reason: title);
+    }
   });
 }
