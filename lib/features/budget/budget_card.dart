@@ -41,6 +41,7 @@ class BudgetCard extends ConsumerWidget {
     );
 
     return Card(
+      margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -86,7 +87,7 @@ class BudgetCard extends ConsumerWidget {
     final over = s.state == BudgetState.over;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
           alignment: WrapAlignment.spaceBetween,

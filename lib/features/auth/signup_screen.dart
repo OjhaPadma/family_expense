@@ -131,7 +131,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   Text(_info!, textAlign: TextAlign.center),
                 ],
                 const SizedBox(height: 24),
-                ElevatedButton(
+                FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: _busy
                       ? const SizedBox(

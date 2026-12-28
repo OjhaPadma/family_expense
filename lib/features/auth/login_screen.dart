@@ -103,7 +103,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
                 const SizedBox(height: 24),
-                ElevatedButton(
+                FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: _busy
                       ? const SizedBox(

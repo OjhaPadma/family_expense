@@ -145,7 +145,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              ElevatedButton(
+              FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(
@@ -153,10 +153,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(
-                        creating ? 'Create family' : 'Join family',
-                        style: const TextStyle(color: Colors.orangeAccent),
-                      ),
+                    : Text(creating ? 'Create family' : 'Join family'),
               ),
             ],
           ),

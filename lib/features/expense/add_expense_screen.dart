@@ -125,7 +125,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             children: [
               const SizedBox(height: 24),
               Text(
-                _editing ? 'Change this expense' : 'Add Your Expense Here!!',
+                _editing ? 'Change this expense' : 'What did you spend?',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -190,18 +190,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 onPressed: _pickDate,
               ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 icon: _saving
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.save, color: Colors.orangeAccent),
-                label: Text(
-                  _editing ? 'Save Changes' : 'Save Expense',
-                  style: const TextStyle(color: Colors.orangeAccent),
-                ),
+                    : const Icon(Icons.save),
+                label: Text(_editing ? 'Save Changes' : 'Save Expense'),
                 onPressed: _saving ? null : _save,
               ),
             ],

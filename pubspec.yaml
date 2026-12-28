@@ -1,5 +1,5 @@
 name: family_expense
-description: "A new Flutter project."
+description: "Shared household expense, income and budget tracker."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -78,8 +78,11 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
-  image_path: "assets/expenz_symbol.png"
+  ios: true
+  image_path: "tool/icon/icon.png"
+  adaptive_icon_background: "#103D3A"
+  adaptive_icon_foreground: "tool/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0
 
 
 

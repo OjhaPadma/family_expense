@@ -181,6 +181,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Card(
+        margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ref
@@ -471,6 +472,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       interval: 5,
+                      maxIncluded: false, // 31 would overlap 30
                       getTitlesWidget: (value, meta) => SideTitleWidget(
                         meta: meta,
                         child: Text(
@@ -550,7 +552,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       children: [
         Expanded(child: Text(label)),
         const SizedBox(width: 12),
-        Flexible(
+        Expanded(
           child: Text(
             value,
             textAlign: TextAlign.end,
