@@ -68,10 +68,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Set up your family',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
+        title: const Text('Set up your family'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -144,7 +141,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                 ),
               ],
               const SizedBox(height: 24),
-              ElevatedButton(
+              FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(
@@ -152,12 +149,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(
-                        creating ? 'Create family' : 'Join family',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+                    : Text(creating ? 'Create family' : 'Join family'),
               ),
             ],
           ),

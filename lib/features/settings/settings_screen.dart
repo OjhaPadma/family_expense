@@ -22,6 +22,9 @@ const supportedCurrencies = [
   'JPY',
 ];
 
+/// True only in the sample app (main_sample.dart), which has no sign-in.
+final isSampleProvider = Provider<bool>((ref) => false);
+
 /// The Settings tab: your account, your family, and app preferences.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
@@ -438,16 +441,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.error,
-                  foregroundColor: scheme.onError,
-                  minimumSize: const Size.fromHeight(48),
+              if (ref.watch(isSampleProvider))
+                Text(
+                  'Sample app with a made-up family. Nothing you enter leaves '
+                  'this phone, and it resets when you close the app.',
+                  textAlign: TextAlign.center,
+                  style: text.bodyMedium,
+                )
+              else
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: scheme.error,
+                    foregroundColor: scheme.onError,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign out'),
+                  onPressed: _signOut,
                 ),
-                icon: const Icon(Icons.logout),
-                label: const Text('Sign out'),
-                onPressed: _signOut,
-              ),
             ],
           ),
         ),

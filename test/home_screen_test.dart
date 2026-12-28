@@ -4,6 +4,7 @@ import 'package:family_expense/features/expense/category_repository.dart';
 import 'package:family_expense/features/expense/expense_repository.dart';
 import 'package:family_expense/features/family/family_repository.dart';
 import 'package:family_expense/features/family/member_names.dart';
+import 'package:family_expense/features/history/history_query.dart';
 import 'package:family_expense/features/home/home_screen.dart';
 import 'package:family_expense/features/summary/month_balance.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,7 @@ class _FakeExpenseRepository extends ExpenseRepository {
   }
 }
 
+var historyLoads = 0;
 final monthKeys = <({String familyId, DateTime month})>[];
 Object? monthError;
 BudgetStatus budgetStatus = const BudgetStatus(
@@ -105,6 +107,10 @@ Future<void> _pump(
           expenseCount: 3,
         );
       }),
+      historyProvider.overrideWith((ref, q) async {
+        historyLoads++;
+        return const [];
+      }),
       categoriesProvider('f1').overrideWith(
         (ref) async => [const Category(id: 'c1', name: 'Groceries')],
       ),
@@ -144,6 +150,27 @@ void main() {
         _row('2', 'u2', null, '300', null, now),
         _row('3', 'u1', 'c1', 40, 'Eggs', yesterday),
       ]);
+
+  testWidgets('deleting on Home reloads History', (tester) async {
+    final repo = _FakeExpenseRepository();
+    await _pump(tester, feed: threeRows, repo: repo);
+    final sub = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    ).listen(historyProvider(const HistoryQuery(familyId: 'f1')), (_, _) {});
+    addTearDown(sub.close);
+    await tester.pumpAndSettle();
+    final before = historyLoads;
+
+    await tester.drag(find.text('Milk'), const Offset(-700, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(repo.deleted, ['1']);
+    expect(historyLoads, before + 1);
+  });
 
   group('dashboard', () {
     testWidgets('shows the month, its total and the recent expenses',

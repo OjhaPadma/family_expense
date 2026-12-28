@@ -93,6 +93,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Income')),
       floatingActionButton: FloatingActionButton.extended(
+        // The theme's round shape is for icon-only buttons and clips the label.
+        shape: const StadiumBorder(),
         onPressed: () => openAddIncome(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Add income'),

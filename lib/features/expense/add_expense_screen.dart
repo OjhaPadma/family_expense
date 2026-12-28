@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/amount.dart';
 import '../../core/app_failure.dart';
+import '../../core/dates.dart';
 import '../../core/money.dart';
 import 'category_repository.dart';
 import 'expense.dart';
@@ -55,7 +56,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       context: context,
       initialDate: _spentOn,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      lastDate: lastPickableDay(_spentOn),
     );
     if (picked != null) setState(() => _spentOn = picked);
   }
@@ -110,10 +111,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _editing ? 'Edit Expense' : 'Add Expense',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
+        title: Text(_editing ? 'Edit Expense' : 'Add Expense'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -124,7 +122,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             children: [
               const SizedBox(height: 24),
               Text(
-                _editing ? 'Change this expense' : 'Add Your Expense Here!!',
+                _editing ? 'Change this expense' : 'What did you spend?',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -145,7 +143,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               const SizedBox(height: 12),
               categories.when(
                 loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const Text('Could not load categories'),
+                error: (_, _) => Row(
+                  children: [
+                    const Expanded(child: Text('Could not load categories')),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(categoriesProvider(widget.familyId)),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
                 data: (items) => DropdownButtonFormField<String>(
                   isExpanded: true,
                   // A category deleted since this expense was saved is not in
@@ -189,24 +196,17 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 onPressed: _pickDate,
               ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 icon: _saving
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        Icons.save,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                label: Text(
-                  _editing ? 'Save Changes' : 'Save Expense',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                onPressed: _saving ? null : _save,
+                    : const Icon(Icons.save),
+                label: Text(_editing ? 'Save Changes' : 'Save Expense'),
+                // Without the dropdown nothing checks the category.
+                onPressed: _saving || categories is! AsyncData ? null : _save,
               ),
             ],
           ),

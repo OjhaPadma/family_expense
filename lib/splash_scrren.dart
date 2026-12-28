@@ -30,6 +30,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white, // The logo image has a white background.
       body: Center(
         child: Image.asset('assets/expenz_logo.png', width: 500, height: 500),
       ),

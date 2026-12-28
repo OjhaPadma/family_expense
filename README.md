@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="88" alt="Family Expense app icon">
+
 # Family Expense
 
 [![CI](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml/badge.svg)](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml) ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter) ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
@@ -7,6 +9,26 @@ and income to one ledger and sees the same totals, budget and reports.
 
 Built with Flutter and Supabase (no application server). State management is
 Riverpod and navigation is go_router.
+
+## See it running
+
+**[Watch the 21-second demo](docs/family-expense-demo.mp4)**: a parent adds a school
+bus pass, the shared budget passes 90% and warns the family, and the reports
+update. Android is on the left, iPhone on the right.
+
+| | Home | Add expense | History | Reports | Family |
+|---|---|---|---|---|---|
+| **Android** | <img src="docs/screenshots/android/1-home.png" width="150" alt="Android: home with the budget warning"> | <img src="docs/screenshots/android/2-add.png" width="150" alt="Android: adding an expense"> | <img src="docs/screenshots/android/3-history.png" width="150" alt="Android: searching the history"> | <img src="docs/screenshots/android/4-reports.png" width="150" alt="Android: spending by category"> | <img src="docs/screenshots/android/5-family.png" width="150" alt="Android: family members and settings"> |
+| **iPhone** | <img src="docs/screenshots/ios/1-home.png" width="150" alt="iPhone: home with the budget warning"> | <img src="docs/screenshots/ios/2-add.png" width="150" alt="iPhone: adding an expense"> | <img src="docs/screenshots/ios/3-history.png" width="150" alt="iPhone: searching the history"> | <img src="docs/screenshots/ios/4-reports.png" width="150" alt="iPhone: spending by category"> | <img src="docs/screenshots/ios/5-family.png" width="150" alt="iPhone: family members and settings"> |
+
+The family, names and amounts are made up.
+
+The sample app opens straight into that family, with no sign-in and no
+backend. Changes reset when it closes:
+
+```bash
+flutter run -t lib/main_sample.dart
+```
 
 ## Features
 
@@ -87,6 +109,26 @@ expenses, CSV export, settling up, app lock and per-category budgets.
 
 Do not run `flutter create`; the platform folders already exist.
 
+## Signed Android APK
+
+The shared APK is the sample app, so it holds no Supabase address or key.
+Release builds are signed with the key named in `android/key.properties`, which
+is gitignored along with the key itself:
+
+```
+storeFile=/absolute/path/to/your-key.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+```bash
+flutter build apk --release -t lib/main_sample.dart
+```
+
+Without that file the build falls back to the debug key, which is fine for
+trying it on your own phone but not for sharing.
+
 ## Development
 
 ```bash
@@ -100,7 +142,7 @@ flutter test
 Tests use fake repositories injected through Riverpod overrides, so they need
 no network and no `.dev.env`.
 
-GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (137
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (146
 tests) on every push to main or develop and on every pull request.
 
 ## Project layout
@@ -108,6 +150,8 @@ tests) on every push to main or develop and on every pull request.
 ```
 lib/
   main.dart          entry point, Supabase setup
+  main_sample.dart   sample app: made-up family, no Supabase
+  sample/            the made-up data behind it
   app/               router, theme, app shell (bottom navigation)
   core/              money, dates, colours, error mapping, shared helpers
   config/            environment values (generated from .dev.env)

@@ -211,4 +211,18 @@ void main() {
     expect(find.textContaining('(100%)'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tapping Uncategorized opens History filtered to it',
+      (tester) async {
+    final h = _Harness()
+      ..categories = const [
+        CategoryTotal(categoryId: null, name: null, total: 400, share: 100),
+      ];
+    await h.pump(tester);
+
+    await tester.tap(find.text('Uncategorized'));
+    await tester.pumpAndSettle();
+
+    expect(h.lastLocation, contains('category=none'));
+  });
 }

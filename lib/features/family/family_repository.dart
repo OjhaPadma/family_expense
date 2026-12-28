@@ -36,9 +36,6 @@ final familyRepositoryProvider = Provider<FamilyRepository>(
 /// The signed-in user's first family, or null if they have none (or are signed
 /// out). Rebuilds when the signed-in user changes.
 final myFamilyProvider = FutureProvider<Map<String, dynamic>?>((ref) {
-  final userId =
-      ref.watch(authStateProvider.select((s) => s.value?.session?.user.id)) ??
-      supabase.auth.currentUser?.id;
-  if (userId == null) return null;
+  if (ref.watch(currentUserIdProvider) == null) return null;
   return ref.watch(familyRepositoryProvider).myFamily();
 });

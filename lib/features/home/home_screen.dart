@@ -17,6 +17,7 @@ import '../expense/expense_repository.dart';
 import '../family/family_repository.dart';
 import '../family/invite_dialog.dart';
 import '../family/member_names.dart';
+import '../history/history_query.dart';
 import '../summary/month_balance.dart';
 import '../summary/month_picker.dart';
 
@@ -83,6 +84,7 @@ class _DashboardState extends ConsumerState<_Dashboard>
   @override
   void expensesChanged() {
     ref.invalidate(expensesProvider(familyId));
+    ref.invalidate(historyProvider);
     ref.invalidate(monthBalanceProvider);
     ref.invalidate(budgetStatusProvider);
   }
@@ -684,7 +686,7 @@ class _BudgetSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Flexible(
+                      Expanded(
                         child: Text(
                           over
                               ? '$currency ${formatAmount(s.overBy)} over'
