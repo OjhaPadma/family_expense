@@ -8,7 +8,7 @@ Status as of 2026-12-19. This document records what has been built for V1, how i
 - **Stack:** Flutter (Dart `^3.12.2`, Android first), Riverpod for state, go_router for navigation, Supabase for everything on the server (auth, Postgres, row security, SQL functions, Realtime). There is no application server.
 - **Security boundary:** Supabase row security and a few `security definer` functions. The app holds only the publishable key; the service-role key never ships.
 - **Money rule:** Amounts are `numeric(12,2)` in Postgres. Dart uses `double` only at the boundary (parse the form, display the result). Every total, percentage, balance and budget figure is calculated in SQL. Dart never adds, subtracts or compares amounts.
-- **Status:** Phases 0 to 6 are complete in code and in the database. Phase 7 (hardening and release) is partly done. 145 automated tests pass. Nothing from Phases 1 to 6 has been confirmed on a real device yet, and the two-user test has not been run.
+- **Status:** Phases 0 to 6 are complete in code and in the database. Phase 7 (hardening and release) is partly done. 146 automated tests pass. Nothing from Phases 1 to 6 has been confirmed on a real device yet, and the two-user test has not been run.
 - **PRD adaptation:** The PRD describes a single-user, offline app built on Hive. We use only its feature list and acceptance criteria. Guest mode and offline storage are dropped, and an app lock and data export are deferred.
 
 ## 2. Architecture
@@ -142,7 +142,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 
 ## 6. Testing
 
-- `flutter test`: 145 tests pass in 21 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
+- `flutter test`: 146 tests pass in 22 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
 - `flutter analyze`: only the Flutter 3.50 `material.dart` deprecation notices, which come from the SDK.
 - Database: every migration was read back and its functions checked against live data with read-only queries.
 - **Not done yet:** a run of Phases 1 to 6 on a real device, and the two-user script (`05-two-user-test-script.md`), including joining by invite code, Realtime between two phones, and row security with a second user.

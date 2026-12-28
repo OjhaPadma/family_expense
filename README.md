@@ -23,6 +23,13 @@ update. Android is on the left, iPhone on the right.
 
 The family, names and amounts are made up.
 
+The sample app opens straight into that family, with no sign-in and no
+backend. Changes reset when it closes:
+
+```bash
+flutter run -t lib/main_sample.dart
+```
+
 ## Features
 
 - **Family accounts:** sign up with email and password, create a family or join
@@ -104,6 +111,7 @@ Do not run `flutter create`; the platform folders already exist.
 
 ## Signed Android APK
 
+The shared APK is the sample app, so it holds no Supabase address or key.
 Release builds are signed with the key named in `android/key.properties`, which
 is gitignored along with the key itself:
 
@@ -115,7 +123,7 @@ keyPassword=...
 ```
 
 ```bash
-flutter build apk --release
+flutter build apk --release -t lib/main_sample.dart
 ```
 
 Without that file the build falls back to the debug key, which is fine for
@@ -134,7 +142,7 @@ flutter test
 Tests use fake repositories injected through Riverpod overrides, so they need
 no network and no `.dev.env`.
 
-GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (145
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (146
 tests) on every push to main or develop and on every pull request.
 
 ## Project layout
@@ -142,6 +150,8 @@ tests) on every push to main or develop and on every pull request.
 ```
 lib/
   main.dart          entry point, Supabase setup
+  main_sample.dart   sample app: made-up family, no Supabase
+  sample/            the made-up data behind it
   app/               router, theme, app shell (bottom navigation)
   core/              money, dates, colours, error mapping, shared helpers
   config/            environment values (generated from .dev.env)
