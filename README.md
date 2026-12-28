@@ -23,6 +23,10 @@ update. Android is on the left, iPhone on the right.
 
 The family, names and amounts are made up.
 
+**Try it on Android:** download the sample app from the
+[Releases page](https://github.com/OjhaPadma/family_expense/releases). On iPhone,
+run it from source with the command below.
+
 The sample app opens straight into that family, with no sign-in and no
 backend. Changes reset when it closes:
 
