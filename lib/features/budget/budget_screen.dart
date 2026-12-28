@@ -145,10 +145,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     final current = status.value;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Budget'),
-        backgroundColor: Colors.orangeAccent,
-      ),
+      appBar: AppBar(title: const Text('Budget')),
       body: RefreshIndicator(
         onRefresh: () async => _reload(),
         child: ListView(
@@ -159,6 +156,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
               month: _month,
               onChanged: (m) => setState(() => _month = m),
             ),
+            const SizedBox(height: 16),
             BudgetCard(
               familyId: widget.familyId,
               month: _month,

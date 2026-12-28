@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  analyze-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # envied needs a .dev.env to generate lib/config/dev_env.g.dart.
+      # Placeholder values only: tests never call Supabase.
+      - name: Generate config with placeholder keys
+        run: |
+          printf 'SUPABASE_URL=https://example.supabase.co\nSUPABASE_ANON_KEY=ci-placeholder\nSUPABASE_PROJECT_ID=ci-placeholder\n' > .dev.env
+          dart run build_runner build --delete-conflicting-outputs
+      # Infos are not fatal: Flutter 3.50 flags every package:flutter/material.dart
+      # import as deprecated. Warnings and errors still fail the build.
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

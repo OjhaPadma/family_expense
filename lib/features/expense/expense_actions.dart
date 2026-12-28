@@ -50,7 +50,7 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  /// Long-press menu: an alternative to swiping, usable with a screen reader.
+  /// Long-press menu (the same actions as the row's More button): an alternative to swiping, usable with a screen reader.
   Future<void> showExpenseActions(Expense e) async {
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -89,15 +89,92 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     required String payer,
     required String currency,
     required bool mine,
+    Color? categoryColor,
+    bool showDate = false,
+    bool paidBy = false,
   }) {
+    final tileColor = categoryColor ?? Theme.of(context).colorScheme.primary;
+    final who = !paidBy
+        ? payer
+        : (payer == 'You' ? 'paid by you' : 'paid by $payer');
+    final scheme = Theme.of(context).colorScheme;
     final tile = ListTile(
-      title: Text(expense.note ?? category ?? 'Uncategorized'),
-      subtitle: Text('${category ?? 'Uncategorized'} · $payer'),
-      trailing: Text(
-        '$currency ${formatAmount(expense.amount)}',
-        style: const TextStyle(
-          fontFeatures: tabularFigures,
-          fontWeight: FontWeight.w600,
+      minTileHeight: 64,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: tileColor.withValues(alpha: 0.15),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(Icons.receipt_long, size: 20, color: tileColor),
+      ),
+      title: Text(
+        expense.note ?? category ?? 'Uncategorized',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        '${category ?? 'Uncategorized'} · $who'
+        '${showDate ? ' · ${formatDayHeader(expense.spentOn)}' : ''}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$currency ${formatAmount(expense.amount)}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontFeatures: tabularFigures,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+            if (mine)
+              PopupMenuButton<String>(
+                tooltip: 'More actions',
+                icon: Icon(Icons.more_vert, color: scheme.onSurfaceVariant),
+                iconSize: 20,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+                onSelected: (action) async {
+                  if (action == 'edit') {
+                    await editExpense(expense);
+                  } else if (action == 'delete' && await confirmDelete()) {
+                    deleteWithUndo(expense.id);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_outlined),
+                      title: Text('Edit'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Delete'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ],
+              ),
+          ],
         ),
       ),
       onTap: mine ? () => editExpense(expense) : null,
@@ -145,11 +222,12 @@ class DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(
         formatDayHeader(day),
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

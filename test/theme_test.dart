@@ -38,8 +38,11 @@ void main() {
     expect(prefs.getString('theme_mode'), 'light');
   });
 
-  test('the dark theme uses the #121212 surface', () {
-    expect(darkTheme.brightness, Brightness.dark);
-    expect(darkTheme.colorScheme.surface, const Color(0xFF121212));
-  });
+  test(
+    'the dark theme uses the #0E1618 surface (teal-tinged near-black, Teal & Slate)',
+    () {
+      expect(darkTheme.brightness, Brightness.dark);
+      expect(darkTheme.colorScheme.surface, const Color(0xFF0E1618));
+    },
+  );
 }

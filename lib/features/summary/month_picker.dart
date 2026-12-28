@@ -17,29 +17,37 @@ class MonthPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final shown = firstOfMonth(month);
     final isCurrent = shown == firstOfMonth(DateTime.now());
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          tooltip: 'Previous month',
-          icon: const Icon(Icons.chevron_left),
-          onPressed: () => onChanged(DateTime(shown.year, shown.month - 1)),
-        ),
-        Flexible(
-          child: Text(
-            DateFormat.yMMMM().format(shown),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous month',
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => onChanged(DateTime(shown.year, shown.month - 1)),
           ),
-        ),
-        IconButton(
-          tooltip: 'Next month',
-          icon: const Icon(Icons.chevron_right),
-          onPressed: isCurrent
-              ? null
-              : () => onChanged(DateTime(shown.year, shown.month + 1)),
-        ),
-      ],
+          Expanded(
+            child: Text(
+              DateFormat.yMMMM().format(shown),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next month',
+            icon: const Icon(Icons.chevron_right),
+            onPressed: isCurrent
+                ? null
+                : () => onChanged(DateTime(shown.year, shown.month + 1)),
+          ),
+        ],
+      ),
     );
   }
 }

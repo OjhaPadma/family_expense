@@ -142,7 +142,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 
 ## 6. Testing
 
-- `flutter test`: 137 tests pass in 20 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
+- `flutter test`: 138 tests pass in 20 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
 - `flutter analyze`: only the Flutter 3.50 `material.dart` deprecation notices, which come from the SDK.
 - Database: every migration was read back and its functions checked against live data with read-only queries.
 - **Not done yet:** a run of Phases 1 to 6 on a real device, and the two-user script (`05-two-user-test-script.md`), including joining by invite code, Realtime between two phones, and row security with a second user.
@@ -164,7 +164,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 2. Optional performance migration: rewrite eight row-security policies to check the user once per query, and index seven foreign keys.
 
 **Needs the project owner (accounts and decisions)**
-- Final application id (now `com.example.family_expense`).
+- Final application id: done (`com.padmaojha.familyexpense`).
 - Release signing key (release builds use the debug key).
 - Generate the launcher icon (`flutter_launcher_icons` is configured for Android).
 - An SMTP provider for confirmation emails.

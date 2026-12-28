@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../app/theme.dart';
 import '../../core/colors.dart';
 import '../../core/money.dart';
 import '../auth/auth_repository.dart';
@@ -14,17 +15,19 @@ import '../summary/month_picker.dart';
 import '../summary/month_balance.dart';
 import 'report_data.dart';
 
+// Fallback colours for categories that have none, picked to sit with the
+// Teal & Slate theme.
 const _palette = [
-  Color(0xFF4CAF50),
-  Color(0xFF2196F3),
-  Color(0xFFFF9800),
-  Color(0xFF9C27B0),
-  Color(0xFFE91E63),
-  Color(0xFF009688),
-  Color(0xFF795548),
-  Color(0xFF3F51B5),
+  Color(0xFF0F766E),
+  Color(0xFF2563EB),
+  Color(0xFFD97706),
+  Color(0xFF7C3AED),
+  Color(0xFFDB2777),
+  Color(0xFF0891B2),
+  Color(0xFFC93B3B),
+  Color(0xFF64748B),
 ];
-const _uncategorized = Color(0xFF9E9E9E);
+const _uncategorized = Color(0xFF94A3B8);
 
 /// Monthly spending reports. Every figure comes from the database; the charts
 /// only draw them. Each chart has a text list beside it, so nothing depends on
@@ -82,94 +85,77 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final categories = ref.watch(categoryTotalsProvider(_key));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Reports'),
-        backgroundColor: Colors.orangeAccent,
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async => _reloadAll(),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            MonthPicker(
-              month: _month,
-              onChanged: (m) => setState(() => _month = m),
-            ),
-            _totalCard(monthName),
-            _Section(
-              title: 'By category',
-              child: categories.when(
-                loading: _loading,
-                error: (_, _) => _retry(
-                  'Could not load categories.',
-                  () => ref.invalidate(categoryTotalsProvider),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async => _reloadAll(),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              Text(
+                'Reports',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 16),
+              MonthPicker(
+                month: _month,
+                onChanged: (m) => setState(() => _month = m),
+              ),
+              const SizedBox(height: 16),
+              _totalCard(monthName),
+              _Section(
+                title: 'By category',
+                child: categories.when(
+                  loading: _loading,
+                  error: (_, _) => _retry(
+                    'Could not load categories.',
+                    () => ref.invalidate(categoryTotalsProvider),
+                  ),
+                  data: (list) => list.isEmpty
+                      ? _empty('No expenses in $monthName.')
+                      : _categoryChart(list),
                 ),
-                data: (list) => list.isEmpty
-                    ? _empty('No expenses in $monthName.')
-                    : _categoryChart(list),
               ),
-            ),
-            _Section(
-              title: 'By person',
-              child: ref
-                  .watch(memberTotalsProvider(_key))
-                  .when(
-                    loading: _loading,
-                    error: (_, _) => _retry(
-                      'Could not load members.',
-                      () => ref.invalidate(memberTotalsProvider),
+              _Section(
+                title: 'By person',
+                child: ref
+                    .watch(memberTotalsProvider(_key))
+                    .when(
+                      loading: _loading,
+                      error: (_, _) => _retry(
+                        'Could not load members.',
+                        () => ref.invalidate(memberTotalsProvider),
+                      ),
+                      data: (list) => list.isEmpty
+                          ? _empty('No expenses in $monthName.')
+                          : _memberChart(list),
                     ),
-                    data: (list) => list.isEmpty
-                        ? _empty('No expenses in $monthName.')
-                        : _memberChart(list),
-                  ),
-            ),
-            _Section(
-              title: 'Month by month',
-              trailing: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 6, label: Text('6 months')),
-                  ButtonSegment(value: 12, label: Text('12 months')),
-                ],
-                selected: {_trendMonths},
-                onSelectionChanged: (s) =>
-                    setState(() => _trendMonths = s.first),
               ),
-              child: ref
-                  .watch(
-                    monthlyTrendProvider((
-                      familyId: _familyId,
-                      endMonth: _month,
-                      months: _trendMonths,
-                    )),
-                  )
-                  .when(
-                    loading: _loading,
-                    error: (_, _) => _retry(
-                      'Could not load the trend.',
-                      () => ref.invalidate(monthlyTrendProvider),
+              _Section(
+                title: 'Month by month',
+                trailing: _RangeToggle(
+                  value: _trendMonths,
+                  onChanged: (v) => setState(() => _trendMonths = v),
+                ),
+                child: ref
+                    .watch(
+                      monthlyTrendProvider((
+                        familyId: _familyId,
+                        endMonth: _month,
+                        months: _trendMonths,
+                      )),
+                    )
+                    .when(
+                      loading: _loading,
+                      error: (_, _) => _retry(
+                        'Could not load the trend.',
+                        () => ref.invalidate(monthlyTrendProvider),
+                      ),
+                      data: _trendChart,
                     ),
-                    data: _trendChart,
-                  ),
-            ),
-            _Section(
-              title: 'Day by day in $monthName',
-              child: categories.value?.isEmpty ?? false
-                  ? _empty('No expenses in $monthName.')
-                  : ref
-                        .watch(dailyTotalsProvider(_key))
-                        .when(
-                          loading: _loading,
-                          error: (_, _) => _retry(
-                            'Could not load daily spending.',
-                            () => ref.invalidate(dailyTotalsProvider),
-                          ),
-                          data: _dailyChart,
-                        ),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -178,55 +164,111 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   // ---- pieces ----
 
   Widget _totalCard(String monthName) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: ref
-              .watch(monthBalanceProvider(_key))
-              .when(
-                loading: () => const SizedBox(
-                  height: 48,
-                  child: Center(child: LinearProgressIndicator()),
-                ),
-                error: (_, _) => _retry(
-                  'Could not load the total.',
-                  () => ref.invalidate(monthBalanceProvider),
-                ),
-                data: (b) => Column(
+    final money = context.money;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: ref
+            .watch(monthBalanceProvider(_key))
+            .when(
+              loading: () => const SizedBox(
+                height: 48,
+                child: Center(child: LinearProgressIndicator()),
+              ),
+              error: (_, _) => _retry(
+                'Could not load the total.',
+                () => ref.invalidate(monthBalanceProvider),
+              ),
+              data: (b) {
+                final n = b.expenseCount;
+                final big = text.headlineMedium?.copyWith(
+                  fontSize: 28,
+                  fontFeatures: tabularFigures,
+                );
+                final medium = big?.copyWith(fontSize: 20);
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Spent in $monthName',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$_currency ${formatAmount(b.spent)}',
-                      style: const TextStyle(
-                        fontFeatures: tabularFigures,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '${b.expenseCount} ${b.expenseCount == 1 ? 'expense' : 'expenses'}',
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Spent in $monthName',
+                                style: text.bodySmall,
+                              ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '$_currency ${formatAmount(b.spent)}',
+                                  style: big,
+                                ),
+                              ),
+                              Text(
+                                '$n ${n == 1 ? 'expense' : 'expenses'}',
+                                style: text.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Income', style: text.bodySmall),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  '+$_currency ${formatAmount(b.income)}',
+                                  style: medium?.copyWith(color: money.saved),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                     const Divider(height: 24),
-                    _moneyRow('Income', '$_currency ${formatAmount(b.income)}'),
-                    _moneyRow(
-                      b.saved ? 'Savings' : 'Overspent',
-                      '$_currency ${formatAmount(b.balance)}',
-                      color: b.saved
-                          ? const Color(0xFF2E7D32)
-                          : const Color(0xFFD32F2F),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            b.saved
+                                ? 'Saved this month'
+                                : 'Overspent this month',
+                            style: text.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '${b.saved ? '+' : ''}$_currency '
+                              '${formatAmount(b.balance)}',
+                              style: text.titleMedium?.copyWith(
+                                color: b.saved ? money.saved : money.over,
+                                fontFeatures: tabularFigures,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ),
-        ),
+                );
+              },
+            ),
       ),
     );
   }
@@ -245,70 +287,107 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           _palette[i % _palette.length];
     }
 
-    return Column(
-      children: [
-        Semantics(
-          label:
-              'Pie chart of spending by category. The list below has the figures.',
-          child: ExcludeSemantics(
-            child: SizedBox(
-              height: 220,
-              child: PieChart(
-                PieChartData(
-                  centerSpaceRadius: 36,
-                  sectionsSpace: 2,
-                  sections: [
-                    for (var i = 0; i < list.length; i++)
-                      PieChartSectionData(
-                        value: list[i].total.toDouble(),
-                        color: colorOf(i),
-                        radius: 70,
-                        title: list[i].share >= 8
-                            ? '${_percent(list[i].share)}%'
-                            : '',
-                        titleStyle: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                  ],
-                  pieTouchData: PieTouchData(
-                    touchCallback: (event, response) {
-                      if (event is! FlTapUpEvent) return;
-                      final i = response?.touchedSection?.touchedSectionIndex;
-                      if (i != null && i >= 0 && i < list.length) {
-                        _openHistory(_month, categoryId: list[i].categoryId);
-                      }
-                    },
+    final text = Theme.of(context).textTheme;
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+
+    Widget donut(double size) => Semantics(
+      label:
+          'Donut chart of spending by category. The list beside it has the figures.',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: PieChart(
+            PieChartData(
+              centerSpaceRadius: size * 0.3,
+              sectionsSpace: 2,
+              sections: [
+                for (var i = 0; i < list.length; i++)
+                  PieChartSectionData(
+                    value: list[i].total.toDouble(),
+                    color: colorOf(i),
+                    radius: size * 0.2,
+                    showTitle: false,
                   ),
-                ),
+              ],
+              pieTouchData: PieTouchData(
+                touchCallback: (event, response) {
+                  if (event is! FlTapUpEvent) return;
+                  final i = response?.touchedSection?.touchedSectionIndex;
+                  if (i != null && i >= 0 && i < list.length) {
+                    _openHistory(_month, categoryId: list[i].categoryId);
+                  }
+                },
               ),
             ),
           ),
         ),
+      ),
+    );
+
+    Widget legend() => Column(
+      children: [
         for (var i = 0; i < list.length; i++)
-          ListTile(
-            dense: true,
-            leading: Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: colorOf(i),
-                shape: BoxShape.circle,
-              ),
-            ),
-            title: Text(list[i].name ?? 'Uncategorized'),
-            subtitle: Text('${_percent(list[i].share)}%'),
-            trailing: Text(
-              '$_currency ${formatAmount(list[i].total)}',
-              style: const TextStyle(
-                fontFeatures: tabularFigures,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          InkWell(
             onTap: () => _openHistory(_month, categoryId: list[i].categoryId),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
+              child: Row(
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: colorOf(i),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      list[i].name ?? 'Uncategorized',
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(color: onSurface),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '$_currency ${formatAmount(list[i].total)} '
+                      '(${_percent(list[i].share)}%)',
+                      textAlign: TextAlign.end,
+                      style: text.bodySmall?.copyWith(
+                        fontFeatures: tabularFigures,
+                        color: onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
       ],
+    );
+
+    // As in the design: donut on the left, legend on the right. On a narrow
+    // screen or with large text the legend would be cramped, so it goes below.
+    return LayoutBuilder(
+      builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        if (c.maxWidth >= 380 * scale) {
+          return Row(
+            children: [
+              donut(112),
+              const SizedBox(width: 16),
+              Expanded(child: legend()),
+            ],
+          );
+        }
+        return Column(
+          children: [donut(160), const SizedBox(height: 8), legend()],
+        );
+      },
     );
   }
 
@@ -319,68 +398,52 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     String nameOf(MemberTotal m) =>
         m.userId == me ? 'You' : (names[m.userId] ?? 'Member');
 
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Semantics(
-          label:
-              'Bar chart of spending by person. The list below has the figures.',
-          child: ExcludeSemantics(
-            child: SizedBox(
-              height: 180,
-              child: BarChart(
-                BarChartData(
-                  alignment: BarChartAlignment.spaceAround,
-                  gridData: const FlGridData(show: false),
-                  borderData: FlBorderData(show: false),
-                  titlesData: _titles(
-                    (i) => nameOf(list[i]).length > 9
-                        ? '${nameOf(list[i]).substring(0, 8)}…'
-                        : nameOf(list[i]),
-                    list.length,
+        for (var i = 0; i < list.length; i++) ...[
+          if (i > 0) const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  nameOf(list[i]),
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: scheme.onSurface),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '$_currency ${formatAmount(list[i].total)} · '
+                  '${_percent(list[i].share)}%',
+                  textAlign: TextAlign.end,
+                  style: text.bodySmall?.copyWith(
+                    fontFeatures: tabularFigures,
+                    color: scheme.onSurface,
                   ),
-                  barTouchData: BarTouchData(
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipItem: (group, i, rod, _) => BarTooltipItem(
-                        '${nameOf(list[i])}\n$_currency ${formatAmount(list[i].total)}',
-                        const TextStyle(
-                          fontFeatures: tabularFigures,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  barGroups: [
-                    for (var i = 0; i < list.length; i++)
-                      BarChartGroupData(
-                        x: i,
-                        barRods: [
-                          BarChartRodData(
-                            toY: list[i].total.toDouble(),
-                            color: _palette[i % _palette.length],
-                            width: 28,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ],
-                      ),
-                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Semantics(
+            label: '${nameOf(list[i])} ${_percent(list[i].share)} percent',
+            child: ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  // The share is worked out in SQL; this only draws it.
+                  value: (list[i].share.toDouble() / 100).clamp(0.0, 1.0),
+                  minHeight: 12,
+                  color: _palette[(i + 2) % _palette.length],
+                  backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ),
             ),
           ),
-        ),
-        for (final m in list)
-          ListTile(
-            dense: true,
-            title: Text(nameOf(m)),
-            subtitle: Text('${_percent(m.share)}%'),
-            trailing: Text(
-              '$_currency ${formatAmount(m.total)}',
-              style: const TextStyle(
-                fontFeatures: tabularFigures,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+        ],
       ],
     );
   }
@@ -429,90 +492,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       BarChartRodData(
                         toY: points[i].total.toDouble(),
                         color: points[i].month == _month
-                            ? Colors.orangeAccent
-                            : Colors.orange.shade200,
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.primaryContainer,
                         width: _trendMonths == 6 ? 22 : 12,
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ],
                   ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dailyChart(List<DayPoint> points) {
-    final monthAbbrev = DateFormat.MMM().format(_month);
-    return Semantics(
-      label:
-          'Line chart of daily spending in ${DateFormat.MMMM().format(_month)}.',
-      child: ExcludeSemantics(
-        child: SizedBox(
-          height: 200,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 24, 0),
-            child: LineChart(
-              LineChartData(
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 5,
-                      maxIncluded: false, // 31 would overlap 30
-                      getTitlesWidget: (value, meta) => SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          '${value.toInt()}',
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => [
-                      for (final s in spots)
-                        LineTooltipItem(
-                          '${s.x.toInt()} $monthAbbrev\n$_currency ${formatAmount(s.y)}',
-                          const TextStyle(
-                            fontFeatures: tabularFigures,
-                            color: Colors.white,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: [
-                      for (var i = 0; i < points.length; i++)
-                        FlSpot((i + 1).toDouble(), points[i].total.toDouble()),
-                    ],
-                    color: Colors.orangeAccent,
-                    barWidth: 2,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: Colors.orangeAccent.withValues(alpha: 0.15),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
@@ -545,27 +532,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       ),
     );
   }
-
-  Widget _moneyRow(String label, String value, {Color? color}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: TextStyle(
-              fontFeatures: tabularFigures,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
 
   // ---- small helpers ----
 
@@ -604,18 +570,84 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.only(top: 16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleMedium?.copyWith(fontSize: 16),
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+              const SizedBox(height: 12),
+              child,
+            ],
           ),
-          if (trailing != null) ...[const SizedBox(height: 8), trailing!],
-          const SizedBox(height: 8),
-          child,
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The 6M / 12M switch above the month-by-month chart.
+class _RangeToggle extends StatelessWidget {
+  const _RangeToggle({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget option(int months, String label) {
+      final on = value == months;
+      return Semantics(
+        button: true,
+        selected: on,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => onChanged(months),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: on ? scheme.primary : null,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: on ? scheme.onPrimary : scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [option(6, '6M'), option(12, '12M')],
       ),
     );
   }

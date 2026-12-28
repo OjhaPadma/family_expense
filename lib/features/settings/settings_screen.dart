@@ -196,87 +196,165 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         members.value?.any((m) => m.userId == me && m.isAdmin) ?? false;
     final themeMode = ref.watch(themeModeProvider);
 
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.orangeAccent,
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(memberNamesProvider);
-          ref.invalidate(familyMembersProvider);
-          ref.invalidate(myFamilyProvider);
-        },
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            const _Heading('Account'),
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(myName ?? 'Your name'),
-              subtitle: Text(email ?? ''),
-              trailing: const Icon(Icons.edit),
-              onTap: () => _editName(myName),
-            ),
-            const _Heading('Family'),
-            ListTile(
-              leading: const Icon(Icons.home_outlined),
-              title: Text(widget.familyName),
-              subtitle: Text(
-                isAdmin ? 'You are the admin' : 'You are a member',
-              ),
-            ),
-            if (widget.inviteCode != null)
-              ListTile(
-                leading: const Icon(Icons.person_add),
-                title: const Text('Invite someone'),
-                subtitle: const Text('Show the family invite code'),
-                onTap: () =>
-                    showInviteDialog(context, code: widget.inviteCode!),
-              ),
-            ...members.when(
-              loading: () => const [
-                Padding(
-                  padding: EdgeInsets.all(16),
-                  child: LinearProgressIndicator(),
-                ),
-              ],
-              error: (_, _) => [
-                ListTile(
-                  title: const Text('Could not load the members.'),
-                  trailing: TextButton(
-                    onPressed: () => ref.invalidate(familyMembersProvider),
-                    child: const Text('Retry'),
-                  ),
-                ),
-              ],
-              data: (list) => [
-                for (final m in list)
-                  ListTile(
-                    leading: CircleAvatar(
-                      child: Text(_initial(names[m.userId])),
-                    ),
-                    title: Text(
-                      m.userId == me
-                          ? '${names[m.userId] ?? 'You'} (you)'
-                          : (names[m.userId] ?? 'Member'),
-                    ),
-                    trailing: m.isAdmin
-                        ? const Chip(label: Text('Admin'))
-                        : null,
-                  ),
-              ],
-            ),
-            const _Heading('Preferences'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(memberNamesProvider);
+            ref.invalidate(familyMembersProvider);
+            ref.invalidate(myFamilyProvider);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              Text('Settings', style: text.headlineMedium),
+              const SizedBox(height: 16),
+              _Section(
+                title: 'Account',
                 children: [
-                  const Text('Appearance'),
+                  Text('Display name', style: text.bodySmall),
+                  const SizedBox(height: 4),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _editName(myName),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              myName ?? 'Your name',
+                              style: text.bodyLarge,
+                            ),
+                          ),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Email', style: text.bodySmall),
+                  const SizedBox(height: 4),
+                  Text(email ?? '', style: text.bodyLarge),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _Section(
+                title: 'Family',
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(widget.familyName, style: text.titleMedium),
+                      ),
+                      const SizedBox(width: 8),
+                      _Badge(
+                        isAdmin ? 'Admin' : 'Member',
+                        color: scheme.primaryContainer,
+                        onColor: scheme.onPrimaryContainer,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    isAdmin ? 'You are the admin' : 'You are a member',
+                    style: text.bodySmall,
+                  ),
+                  if (widget.inviteCode != null) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.tonalIcon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        backgroundColor: scheme.primaryContainer,
+                        foregroundColor: scheme.onPrimaryContainer,
+                      ),
+                      icon: const Icon(Icons.person_add_outlined),
+                      label: const Text('Invite someone'),
+                      onPressed: () =>
+                          showInviteDialog(context, code: widget.inviteCode!),
+                    ),
+                  ],
                   const SizedBox(height: 8),
+                  ...members.when(
+                    loading: () => const [
+                      Padding(
+                        padding: EdgeInsets.all(16),
+                        child: LinearProgressIndicator(),
+                      ),
+                    ],
+                    error: (_, _) => [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Could not load the members.'),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                ref.invalidate(familyMembersProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ],
+                    data: (list) => [
+                      for (var i = 0; i < list.length; i++) ...[
+                        if (i > 0) const Divider(),
+                        Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  list[i].userId == me
+                                      ? '${names[list[i].userId] ?? 'You'} (you)'
+                                      : (names[list[i].userId] ?? 'Member'),
+                                  style: text.bodyLarge,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              if (list[i].isAdmin)
+                                _Badge(
+                                  'Admin',
+                                  color: scheme.surfaceContainerHighest,
+                                  onColor: scheme.onSurfaceVariant,
+                                )
+                              else
+                                Text('Member', style: text.bodySmall),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _Section(
+                title: 'Preferences',
+                children: [
+                  Text(
+                    'Appearance',
+                    style: text.bodySmall?.copyWith(color: scheme.onSurface),
+                  ),
+                  const SizedBox(height: 4),
                   SegmentedButton<ThemeMode>(
+                    expandedInsets: EdgeInsets.zero,
                     segments: const [
                       ButtonSegment(
                         value: ThemeMode.system,
@@ -292,67 +370,138 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onSelectionChanged: (s) =>
                         ref.read(themeModeProvider.notifier).set(s.first),
                   ),
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Currency',
+                              style: text.bodySmall?.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              isAdmin
+                                  ? '${widget.currency} · shown for the whole family'
+                                  : '${widget.currency} · set by the family admin',
+                              style: text.bodyMedium?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (isAdmin) ...[
+                        const SizedBox(width: 8),
+                        FilledButton.tonal(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: scheme.primaryContainer,
+                            foregroundColor: scheme.onPrimaryContainer,
+                          ),
+                          onPressed: _changeCurrency,
+                          child: const Text('Change'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.currency_exchange),
-              title: const Text('Currency'),
-              subtitle: Text(
-                isAdmin
-                    ? '${widget.currency} · shown for the whole family'
-                    : '${widget.currency} · set by the family admin',
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.visibility_outlined,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Everyone in your family can see the expenses, income '
+                        'and budget that any member adds. Only the person who '
+                        'added an entry can change or delete it.',
+                        style: text.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              trailing: isAdmin
-                  ? TextButton(
-                      onPressed: _changeCurrency,
-                      child: const Text('Change'),
-                    )
-                  : null,
-            ),
-            const _Heading('Privacy'),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Everyone in your family can see the expenses, income and budget '
-                'that any member adds. Only the person who added an entry can '
-                'change or delete it.',
-              ),
-            ),
-            const SizedBox(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: OutlinedButton.icon(
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 icon: const Icon(Icons.logout),
                 label: const Text('Sign out'),
                 onPressed: _signOut,
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bordered card with a small label on top.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            ...children,
           ],
         ),
       ),
     );
   }
-
-  static String _initial(String? name) {
-    final n = name?.trim() ?? '';
-    return n.isEmpty ? '?' : n.characters.first.toUpperCase();
-  }
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
+class _Badge extends StatelessWidget {
+  const _Badge(this.label, {required this.color, required this.onColor});
 
-  final String text;
+  final String label;
+  final Color color;
+  final Color onColor;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Text(
-        text,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
+        label,
+        style: TextStyle(
+          color: onColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

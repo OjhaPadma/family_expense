@@ -2,79 +2,167 @@
 
 # Family Expense
 
-A shared household tracker for expenses, income and a monthly budget. Everyone in the family sees the same numbers, updated live. Built with Flutter, Riverpod and Supabase.
+[![CI](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml/badge.svg)](https://github.com/OjhaPadma/family_expense/actions/workflows/ci.yml) ![Flutter](https://img.shields.io/badge/Flutter-Dart-02569B?logo=flutter) ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+A shared expense tracker for a household. Everyone in the family adds expenses
+and income to one ledger and sees the same totals, budget and reports.
+
+Built with Flutter and Supabase (no application server). State management is
+Riverpod and navigation is go_router.
 
 ## See it running
 
-**[Watch the 21-second demo](docs/family-expense-demo.mp4)**: a parent adds a school bus pass, the family's budget warning appears, then they search the history and look at the reports. Android is on the left, iPhone on the right.
+**[Watch the 21-second demo](docs/family-expense-demo.mp4)**: a parent adds a school
+bus pass, the shared budget passes 90% and warns the family, and the reports
+update. Android is on the left, iPhone on the right.
 
 | | Home | Add expense | History | Reports | Family |
 |---|---|---|---|---|---|
-| **Android** | <img src="docs/screenshots/android/1-home.png" width="150" alt="Android: month totals, budget warning and recent expenses"> | <img src="docs/screenshots/android/2-add.png" width="150" alt="Android: adding an expense"> | <img src="docs/screenshots/android/3-history.png" width="150" alt="Android: history searched for groceries"> | <img src="docs/screenshots/android/4-reports.png" width="150" alt="Android: spending by category"> | <img src="docs/screenshots/android/5-family.png" width="150" alt="Android: family members and settings"> |
-| **iPhone** | <img src="docs/screenshots/ios/1-home.png" width="150" alt="iPhone: month totals, budget warning and recent expenses"> | <img src="docs/screenshots/ios/2-add.png" width="150" alt="iPhone: adding an expense"> | <img src="docs/screenshots/ios/3-history.png" width="150" alt="iPhone: history searched for groceries"> | <img src="docs/screenshots/ios/4-reports.png" width="150" alt="iPhone: spending by category"> | <img src="docs/screenshots/ios/5-family.png" width="150" alt="iPhone: family members and settings"> |
+| **Android** | <img src="docs/screenshots/android/1-home.png" width="150" alt="Android: home with the budget warning"> | <img src="docs/screenshots/android/2-add.png" width="150" alt="Android: adding an expense"> | <img src="docs/screenshots/android/3-history.png" width="150" alt="Android: searching the history"> | <img src="docs/screenshots/android/4-reports.png" width="150" alt="Android: spending by category"> | <img src="docs/screenshots/android/5-family.png" width="150" alt="Android: family members and settings"> |
+| **iPhone** | <img src="docs/screenshots/ios/1-home.png" width="150" alt="iPhone: home with the budget warning"> | <img src="docs/screenshots/ios/2-add.png" width="150" alt="iPhone: adding an expense"> | <img src="docs/screenshots/ios/3-history.png" width="150" alt="iPhone: searching the history"> | <img src="docs/screenshots/ios/4-reports.png" width="150" alt="iPhone: spending by category"> | <img src="docs/screenshots/ios/5-family.png" width="150" alt="iPhone: family members and settings"> |
 
-The family, names and amounts shown are made up, and the recording runs on sample data instead of the live backend.
+The family, names and amounts are made up.
 
-## What it does
+## Features
 
-- **Shared family:** create a family or join one with an invite code. Everyone sees every entry; only the person who added it can change or delete it.
-- **Expenses and income:** add, edit, and delete with a 5-second undo. New expenses appear on the other phones through Supabase Realtime.
-- **Monthly budget:** one budget for the family, with warnings at 90% and 100%.
-- **History:** search notes and categories, filter by category and date, and sort.
-- **Reports:** by category, by person, month by month and day by day. Tap a chart to open the matching history.
-- **Settings:** display name, currency, and a light or dark theme.
+- **Family accounts:** sign up with email and password, create a family or join
+  one with an 8-character invite code.
+- **Expenses:** add, edit and delete with a category, note and date. Only the
+  person who added an entry can change it. Deleting has a 5-second Undo.
+- **Income:** record income by source (Salary, Freelance, Business, Gift,
+  Interest, Other) and see savings for the month.
+- **Home dashboard:** month picker, income, spending, savings, budget progress
+  and the latest expenses grouped by day.
+- **History:** search, category and date filters, sorting and paging.
+- **Monthly budget:** one shared budget per month, with in-app warnings at 90%
+  and when it is exceeded.
+- **Reports:** spending by category (donut), by person, month by month and day
+  by day. Charts link through to a pre-filtered History.
+- **Settings:** display name, family members, invite code, light/dark/system
+  theme, and the family currency (admin only).
+- **Live updates:** the expense feed uses Supabase Realtime.
 
-## Architecture
+The UI follows a Stitch design (Teal & Slate theme, Poppins font).
 
-```mermaid
-flowchart LR
-  UI[Screens] --> P[Riverpod providers] --> R[Repositories] --> S[Supabase]
-  S --> A[Auth]
-  S --> D[(Postgres with row-level security)]
-  S --> F[SQL functions for totals and reports]
-  D -- Realtime --> R
-```
+Not in this version: receipts, push notifications, offline use, recurring
+expenses, CSV export, settling up, app lock and per-category budgets.
 
-- Row-level security in Postgres decides who can read and change what. The app's own checks are only there to be helpful.
-- Totals, shares and budget status come from SQL functions, so money is never added up in Dart.
-- The database schema is in [supabase/migrations](supabase/migrations).
+## Documentation
 
-## Run locally
+| Document | What it covers |
+| --- | --- |
+| [User guide](docs/07-user-guide.md) | Step-by-step guide for family members |
+| [V1 implementation summary](docs/06-v1-implementation-summary.md) | What is built, the database, decisions, testing, pending work |
+| [System design](docs/01-system-design-guide.md) | Architecture, data model, open decisions |
+| [Flutter guide](docs/02-flutter-implementation-guide.md) | Screens, routes and stages |
+| [Supabase guide](docs/03-supabase-backend-guide.md) | Tables, row security and functions |
+| [Two-user test script](docs/05-two-user-test-script.md) | Manual check with two accounts |
+| [CLAUDE.md](CLAUDE.md) | Detailed project notes for contributors and coding assistants |
 
-1. Create a Supabase project and apply the files in [supabase/migrations](supabase/migrations) in order.
-2. Create `.dev.env` in the project root (git ignores it):
+## Getting started
 
-   ```
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_ANON_KEY=your-publishable-key
-   SUPABASE_PROJECT_ID=your-project
-   ```
+### Requirements
 
-3. Run:
+- Flutter with Dart SDK `^3.12.2`
+- A Supabase project with the schema from [`supabase/`](supabase/README.md)
+
+### Set up
+
+1. Install dependencies:
 
    ```bash
    flutter pub get
-   dart run build_runner build --delete-conflicting-outputs
-   flutter run
    ```
 
-Never put the service-role key in the app.
+2. Create a `.dev.env` file in the project root (it is gitignored) with your
+   Supabase project's values:
 
-## Testing
+   ```
+   SUPABASE_URL=https://<your-project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your project's publishable key>
+   SUPABASE_PROJECT_ID=<your-project-ref>
+   ```
+
+   Only the publishable (anon) key belongs in the app. Never put a
+   service-role key in the client. `SUPABASE_URL` and `SUPABASE_PROJECT_ID`
+   must name the same project.
+
+3. Generate the environment code:
+
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+4. Run the app:
+
+   ```bash
+   flutter devices
+   flutter run -d <device-id>
+   ```
+
+Do not run `flutter create`; the platform folders already exist.
+
+## Signed Android APK
+
+Release builds are signed with the key named in `android/key.properties`, which
+is gitignored along with the key itself:
+
+```
+storeFile=/absolute/path/to/your-key.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+```bash
+flutter build apk --release
+```
+
+Without that file the build falls back to the debug key, which is fine for
+trying it on your own phone but not for sharing.
+
+## Development
 
 ```bash
 flutter analyze
 flutter test
 ```
 
-137 tests cover money formatting, sign-in redirects, budgets, history filters, reports and the main screens, including large text on a small phone.
+`flutter analyze` currently reports only `deprecated_member_use` notices about
+`package:flutter/material.dart`; they come from the installed Flutter SDK.
 
-## Signed Android APK
+Tests use fake repositories injected through Riverpod overrides, so they need
+no network and no `.dev.env`.
 
-Create `android/key.properties` (git ignores it) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run:
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (138
+tests) on every push to main or develop and on every pull request.
 
-```bash
-flutter build apk --release
+## Project layout
+
+```
+lib/
+  main.dart          entry point, Supabase setup
+  app/               router, theme, app shell (bottom navigation)
+  core/              money, dates, colours, error mapping, shared helpers
+  config/            environment values (generated from .dev.env)
+  features/
+    auth/  family/  expense/  income/  home/
+    history/  budget/  reports/  settings/  summary/
+supabase/            migrations (a record of the live database)
+docs/                design guides, user guide, test script
+test/                unit and widget tests
 ```
 
-Without that file the build falls back to debug keys, so don't publish that APK.
+Each feature talks to Supabase only through its repository; screens read data
+through Riverpod providers.
+
+## Database
+
+The live Supabase project owns the schema, row security and SQL functions. The
+`supabase/` folder keeps a record of them as migrations. Money is stored as
+`numeric(12,2)`, and monthly totals and report figures are computed in SQL, not
+added up in Dart. See [supabase/README.md](supabase/README.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

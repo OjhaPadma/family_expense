@@ -70,10 +70,9 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
       appBar: AppBar(
         title: const Text(
           'Set up your family',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        backgroundColor: Colors.orangeAccent,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),

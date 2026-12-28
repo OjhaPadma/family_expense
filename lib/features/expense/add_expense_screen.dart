@@ -112,10 +112,9 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       appBar: AppBar(
         title: Text(
           _editing ? 'Edit Expense' : 'Add Expense',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
-        backgroundColor: Colors.orangeAccent,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
