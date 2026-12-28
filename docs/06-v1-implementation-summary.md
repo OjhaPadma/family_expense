@@ -8,7 +8,7 @@ Status as of 2026-12-19. This document records what has been built for V1, how i
 - **Stack:** Flutter (Dart `^3.12.2`, Android first), Riverpod for state, go_router for navigation, Supabase for everything on the server (auth, Postgres, row security, SQL functions, Realtime). There is no application server.
 - **Security boundary:** Supabase row security and a few `security definer` functions. The app holds only the publishable key; the service-role key never ships.
 - **Money rule:** Amounts are `numeric(12,2)` in Postgres. Dart uses `double` only at the boundary (parse the form, display the result). Every total, percentage, balance and budget figure is calculated in SQL. Dart never adds, subtracts or compares amounts.
-- **Status:** Phases 0 to 6 are complete in code and in the database. Phase 7 (hardening and release) is partly done. 137 automated tests pass. Nothing from Phases 1 to 6 has been confirmed on a real device yet, and the two-user test has not been run.
+- **Status:** Phases 0 to 6 are complete in code and in the database. Phase 7 (hardening and release) is partly done. 145 automated tests pass. Nothing from Phases 1 to 6 has been confirmed on a real device yet, and the two-user test has not been run.
 - **PRD adaptation:** The PRD describes a single-user, offline app built on Hive. We use only its feature list and acceptance criteria. Guest mode and offline storage are dropped, and an app lock and data export are deferred.
 
 ## 2. Architecture
@@ -138,11 +138,11 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 | Income | In V1, visible to the whole family, editable only by its author. |
 | Currency | Admin only, symbol change without conversion. |
 | Settings scope | Core only; app lock and export deferred. |
-| Site URL | Option C (leave the default) until all features are done. |
+| Site URL | Option A: hosted "Email confirmed" page on GitHub Pages (`gh-pages` branch), set 2026-12-25. |
 
 ## 6. Testing
 
-- `flutter test`: 138 tests pass in 20 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
+- `flutter test`: 145 tests pass in 21 files. They cover the error mapper, money and amount rules, dates, the redirect rules, every main screen (with fake repositories injected through provider overrides), and the 130% large-text check.
 - `flutter analyze`: only the Flutter 3.50 `material.dart` deprecation notices, which come from the SDK.
 - Database: every migration was read back and its functions checked against live data with read-only queries.
 - **Not done yet:** a run of Phases 1 to 6 on a real device, and the two-user script (`05-two-user-test-script.md`), including joining by invite code, Realtime between two phones, and row security with a second user.
@@ -168,7 +168,7 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 - Release signing key (release builds read `android/key.properties`, and use the debug key without it).
 - Launcher icon: done for Android and iPhone.
 - An SMTP provider for confirmation emails.
-- Site URL: option A (hosted "Email confirmed" page) or B (deep link into the app) before inviting family. Today links land on `localhost:3000`; confirmation still works.
+- Confirmation page: try a real sign-up and open the emailed link on a phone (the redirect has only been checked with an invalid link).
 - Supabase staging project, backups, and leaked-password protection.
 - The device test and the two-user test.
 

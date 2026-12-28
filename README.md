@@ -134,7 +134,7 @@ flutter test
 Tests use fake repositories injected through Riverpod overrides, so they need
 no network and no `.dev.env`.
 
-GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (138
+GitHub Actions runs `flutter analyze --no-fatal-infos` and `flutter test` (145
 tests) on every push to main or develop and on every pull request.
 
 ## Project layout

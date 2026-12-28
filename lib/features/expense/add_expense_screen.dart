@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/amount.dart';
 import '../../core/app_failure.dart';
+import '../../core/dates.dart';
 import '../../core/money.dart';
 import 'category_repository.dart';
 import 'expense.dart';
@@ -55,7 +56,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       context: context,
       initialDate: _spentOn,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      lastDate: lastPickableDay(_spentOn),
     );
     if (picked != null) setState(() => _spentOn = picked);
   }
@@ -110,10 +111,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _editing ? 'Edit Expense' : 'Add Expense',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text(_editing ? 'Edit Expense' : 'Add Expense'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -145,7 +143,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               const SizedBox(height: 12),
               categories.when(
                 loading: () => const LinearProgressIndicator(),
-                error: (_, _) => const Text('Could not load categories'),
+                error: (_, _) => Row(
+                  children: [
+                    const Expanded(child: Text('Could not load categories')),
+                    TextButton(
+                      onPressed: () =>
+                          ref.invalidate(categoriesProvider(widget.familyId)),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
                 data: (items) => DropdownButtonFormField<String>(
                   isExpanded: true,
                   // A category deleted since this expense was saved is not in
@@ -198,7 +205,8 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                       )
                     : const Icon(Icons.save),
                 label: Text(_editing ? 'Save Changes' : 'Save Expense'),
-                onPressed: _saving ? null : _save,
+                // Without the dropdown nothing checks the category.
+                onPressed: _saving || categories is! AsyncData ? null : _save,
               ),
             ],
           ),

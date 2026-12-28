@@ -68,10 +68,7 @@ class _FamilySetupScreenState extends ConsumerState<FamilySetupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Set up your family',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('Set up your family'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
