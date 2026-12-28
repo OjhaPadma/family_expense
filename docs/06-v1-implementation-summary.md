@@ -20,7 +20,7 @@ Screen (ConsumerWidget)  ->  Riverpod provider  ->  Repository  ->  Supabase (au
 | Layer | Where | Notes |
 |---|---|---|
 | Entry point | `lib/main.dart` | Initialises Supabase from `DevEnv` (`url`, `publishableKey`), loads `SharedPreferences`, wraps the app in `ProviderScope`. |
-| Configuration | `.dev.env` to `lib/config/dev_env.g.dart` (envied) | Both are gitignored. Points at Supabase project `family_expense` (ref `yidvxtmpwusynjzdmkku`). |
+| Configuration | `.dev.env` to `lib/config/dev_env.g.dart` (envied) | Both are gitignored. Points at Supabase project `family_expense`. |
 | Navigation | `lib/app/router.dart`, `lib/app/app_shell.dart` | One `GoRouter`; four tabs in a `StatefulShellRoute.indexedStack`; redirect rules in the pure, tested function `redirectFor`. |
 | Theme | `lib/app/theme.dart` | Light and dark themes; the choice is saved on the device. |
 | Shared code | `lib/core/` | `app_failure.dart` (one error mapper), `money.dart` (`formatAmount`, tabular figures), `amount.dart` (`validateAmount`), `dates.dart`, `colors.dart`, `undo_delete.dart`. |
@@ -165,8 +165,8 @@ All tables are in `public` with row security on. Family-scoped access goes throu
 
 **Needs the project owner (accounts and decisions)**
 - Final application id: done (`com.padmaojha.familyexpense`).
-- Release signing key (release builds use the debug key).
-- Generate the launcher icon (`flutter_launcher_icons` is configured for Android).
+- Release signing key (release builds read `android/key.properties`, and use the debug key without it).
+- Launcher icon: done for Android and iPhone.
 - An SMTP provider for confirmation emails.
 - Site URL: option A (hosted "Email confirmed" page) or B (deep link into the app) before inviting family. Today links land on `localhost:3000`; confirmation still works.
 - Supabase staging project, backups, and leaked-password protection.
