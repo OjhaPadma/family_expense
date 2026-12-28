@@ -249,7 +249,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Flexible(
+                        Expanded(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerRight,
@@ -357,7 +357,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
+                  Expanded(
                     flex: 2,
                     child: Text(
                       '$_currency ${formatAmount(list[i].total)} '
@@ -381,7 +381,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     return LayoutBuilder(
       builder: (context, c) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        if (c.maxWidth >= 300 * scale) {
+        if (c.maxWidth >= 380 * scale) {
           return Row(
             children: [
               donut(112),
@@ -420,7 +420,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              Expanded(
                 child: Text(
                   '$_currency ${formatAmount(list[i].total)} · '
                   '${_percent(list[i].share)}%',

@@ -122,7 +122,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             children: [
               const SizedBox(height: 24),
               Text(
-                _editing ? 'Change this expense' : 'Add Your Expense Here!!',
+                _editing ? 'Change this expense' : 'What did you spend?',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w500,
@@ -196,23 +196,15 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 onPressed: _pickDate,
               ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 icon: _saving
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        Icons.save,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                label: Text(
-                  _editing ? 'Save Changes' : 'Save Expense',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
+                    : const Icon(Icons.save),
+                label: Text(_editing ? 'Save Changes' : 'Save Expense'),
                 // Without the dropdown nothing checks the category.
                 onPressed: _saving || categories is! AsyncData ? null : _save,
               ),

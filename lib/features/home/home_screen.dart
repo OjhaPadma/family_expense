@@ -686,7 +686,7 @@ class _BudgetSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Flexible(
+                      Expanded(
                         child: Text(
                           over
                               ? '$currency ${formatAmount(s.overBy)} over'

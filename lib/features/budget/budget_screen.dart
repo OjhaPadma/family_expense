@@ -156,6 +156,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
               month: _month,
               onChanged: (m) => setState(() => _month = m),
             ),
+            const SizedBox(height: 16),
             BudgetCard(
               familyId: widget.familyId,
               month: _month,

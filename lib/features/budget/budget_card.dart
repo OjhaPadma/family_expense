@@ -83,7 +83,7 @@ class BudgetCard extends ConsumerWidget {
     final over = s.state == BudgetState.over;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
           alignment: WrapAlignment.spaceBetween,

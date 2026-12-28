@@ -18,7 +18,6 @@ import '../features/home/home_screen.dart';
 import '../features/income/add_income_screen.dart';
 import '../features/income/income.dart';
 import '../features/income/income_screen.dart';
-import '../main.dart';
 import '../splash_scrren.dart';
 import 'app_shell.dart';
 
@@ -67,7 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) => redirectFor(
       location: state.matchedLocation,
-      signedIn: supabase.auth.currentSession != null,
+      signedIn: ref.read(currentUserIdProvider) != null,
       family: ref.read(myFamilyProvider),
     ),
     routes: [
