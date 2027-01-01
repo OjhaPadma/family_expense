@@ -8,6 +8,7 @@ import '../auth/auth_repository.dart';
 import '../../app/theme.dart';
 import '../expense/expense_actions.dart' show DayHeader;
 import '../family/member_names.dart';
+import '../summary/month_balance.dart';
 import 'add_income_flow.dart';
 import 'income.dart';
 
@@ -49,6 +50,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
 
   void _hideAndDelete(Income i) {
     final repo = ref.read(incomeRepositoryProvider);
+    // Outlives this screen, unlike ref.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _hidden.add(i.id));
     deleteAfterUndoWindow(
       ScaffoldMessenger.of(context),
@@ -56,7 +59,10 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       failureText: 'Could not delete the income. Try again.',
       delete: () => repo.delete(i.id),
       onUndo: () => setState(() => _hidden.remove(i.id)),
-      onDeleted: () => incomeChanged(ref),
+      onDeleted: () {
+        container.invalidate(incomeListProvider);
+        container.invalidate(monthBalanceProvider);
+      },
       isMounted: () => mounted,
     );
   }

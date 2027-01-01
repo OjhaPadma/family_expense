@@ -225,4 +225,20 @@ void main() {
 
     expect(h.lastLocation, contains('category=none'));
   });
+
+  testWidgets('tapping a category again gives History a new address',
+      (tester) async {
+    final h = _Harness();
+    await h.pump(tester);
+
+    await tester.tap(find.text('Transport'));
+    await tester.pumpAndSettle();
+    final first = h.lastLocation;
+    GoRouter.of(tester.element(find.text('history-screen'))).go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transport'));
+    await tester.pumpAndSettle();
+
+    expect(h.lastLocation, isNot(first));
+  });
 }

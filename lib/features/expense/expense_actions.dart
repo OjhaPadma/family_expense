@@ -35,7 +35,9 @@ mixin ExpenseActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       failureText: 'Could not delete the expense. Try again.',
       delete: () => repo.delete(id),
       onUndo: () => setState(() => hidden.remove(id)),
-      onDeleted: expensesChanged,
+      onDeleted: () {
+        if (mounted) expensesChanged();
+      },
       isMounted: () => mounted,
     );
   }

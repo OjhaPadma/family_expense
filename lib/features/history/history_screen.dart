@@ -65,7 +65,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
     super.dispose();
   }
 
-  HistoryQuery get _query {
+  HistoryQuery _queryFor(int limit) {
     DateTime? from;
     DateTime? to;
     if (_preset == DatePreset.custom && _custom != null) {
@@ -82,7 +82,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
       from: from,
       to: to,
       sort: _sort,
-      limit: _limit,
+      limit: limit,
     );
   }
 
@@ -242,8 +242,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen>
 
   @override
   Widget build(BuildContext context) {
-    final query = _query;
-    final result = ref.watch(historyProvider(query));
+    final query = _queryFor(_limit);
+    var result = ref.watch(historyProvider(query));
+    // A new limit is a new query; without this the list blanks and jumps to
+    // the top on "Load more".
+    if (_limit > HistoryQuery.pageSize &&
+        !result.hasValue &&
+        !result.hasError) {
+      result = ref.watch(
+        historyProvider(_queryFor(_limit - HistoryQuery.pageSize)),
+      );
+    }
     ref.watch(
       categoriesProvider(widget.familyId),
     ); // keep it loaded for the picker
