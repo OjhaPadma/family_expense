@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:family_expense/features/auth/auth_repository.dart';
 import 'package:family_expense/features/budget/budget_data.dart';
 import 'package:family_expense/features/expense/category_repository.dart';
+import 'package:family_expense/features/expense/expense.dart';
 import 'package:family_expense/features/expense/expense_repository.dart';
 import 'package:family_expense/features/family/family_repository.dart';
 import 'package:family_expense/features/family/member_names.dart';
@@ -41,6 +44,8 @@ class _FakeExpenseRepository extends ExpenseRepository {
 }
 
 var historyLoads = 0;
+final historyQueries = <HistoryQuery>[];
+var nameLoads = 0;
 final monthKeys = <({String familyId, DateTime month})>[];
 Object? monthError;
 BudgetStatus budgetStatus = const BudgetStatus(
@@ -109,12 +114,22 @@ Future<void> _pump(
       }),
       historyProvider.overrideWith((ref, q) async {
         historyLoads++;
-        return const [];
+        historyQueries.add(q);
+        final rows = await ref.watch(expensesProvider('f1').future);
+        return rows
+            .map(Expense.fromMap)
+            .where((e) => q.from == null || !e.spentOn.isBefore(q.from!))
+            .where((e) => q.to == null || !e.spentOn.isAfter(q.to!))
+            .take(q.limit)
+            .toList();
       }),
       categoriesProvider('f1').overrideWith(
         (ref) async => [const Category(id: 'c1', name: 'Groceries')],
       ),
-      memberNamesProvider.overrideWith((ref) async => {'u2': 'Asha'}),
+      memberNamesProvider.overrideWith((ref) async {
+        nameLoads++;
+        return {'u1': 'Me', 'u2': 'Asha'};
+      }),
       currentUserIdProvider.overrideWithValue('u1'),
       if (repo != null) expenseRepositoryProvider.overrideWithValue(repo),
     ],
@@ -141,8 +156,9 @@ void main() {
       state: BudgetState.none,
     );
   });
-  final yesterday = DateTime(now.year, now.month, now.day)
-      .subtract(const Duration(days: 1));
+  // Recent expenses are one month only, so on the 1st there is no earlier day.
+  final yesterday = DateTime(now.year, now.month, now.day > 1 ? now.day - 1 : 1);
+  final yesterdayLabel = now.day > 1 ? findsOneWidget : findsNothing;
 
   // u1 is the signed-in user: rows 1 and 3 are theirs, row 2 is Asha's.
   Stream<List<Map<String, dynamic>>> threeRows() => Stream.value([
@@ -169,7 +185,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.deleted, ['1']);
-    expect(historyLoads, before + 1);
+    expect(historyLoads, greaterThan(before));
+  });
+
+  testWidgets('Recent expenses follow the chosen month', (tester) async {
+    final lastMonth = DateTime(now.year, now.month - 1, 10);
+    await _pump(
+      tester,
+      feed: () => Stream.value([
+        _row('1', 'u1', 'c1', 5, 'This one', now),
+        _row('2', 'u1', 'c1', 6, 'Older one', lastMonth),
+      ]),
+    );
+    expect(find.text('This one'), findsOneWidget);
+    expect(find.text('Older one'), findsNothing);
+
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Older one'), findsOneWidget);
+    expect(find.text('This one'), findsNothing);
+    expect(historyQueries.last.from, DateTime(now.year, now.month - 1));
+    expect(historyQueries.last.to, DateTime(now.year, now.month, 0));
+  });
+
+  testWidgets('an expense from a new member reloads the names', (tester) async {
+    final feed = StreamController<List<Map<String, dynamic>>>();
+    addTearDown(feed.close);
+    feed.add([_row('1', 'u1', 'c1', 5, 'Tea', now)]);
+    await _pump(tester, feed: () => feed.stream);
+    final before = nameLoads;
+
+    feed.add([_row('2', 'u3', 'c1', 7, 'Bread', now)]);
+    await tester.pumpAndSettle();
+
+    expect(nameLoads, before + 1);
   });
 
   group('dashboard', () {
@@ -193,7 +243,7 @@ void main() {
       expect(find.text('Recent expenses'), findsOneWidget);
       expect(find.text('Milk'), findsOneWidget);
       expect(find.text('Today'), findsOneWidget); // day labels
-      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Yesterday'), yesterdayLabel);
       expect(find.text('Groceries · paid by you'), findsNWidgets(2));
       expect(find.text('INR 12.50'), findsOneWidget);
       expect(find.text('Uncategorized'), findsOneWidget); // title: no note, no category
@@ -240,9 +290,12 @@ void main() {
     testWidgets('an empty family sees a prompt to add the first expense',
         (tester) async {
       await _pump(tester, feed: () => Stream.value([]));
-      expect(find.text('No expenses yet.'), findsOneWidget);
+      expect(
+        find.text('No expenses in ${DateFormat.MMMM().format(now)}.'),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.text('Add your first expense'));
+      await tester.tap(find.text('Add expense'));
       await tester.pumpAndSettle();
       expect(find.text('new-screen'), findsOneWidget);
     });

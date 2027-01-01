@@ -3,6 +3,7 @@ import 'package:family_expense/features/family/member_names.dart';
 import 'package:family_expense/features/income/add_income_screen.dart';
 import 'package:family_expense/features/income/income.dart';
 import 'package:family_expense/features/income/income_screen.dart';
+import 'package:family_expense/features/summary/month_balance.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,8 @@ Future<_FakeIncomeRepository> _openForm(WidgetTester tester, {Income? initial}) 
   await tester.pumpAndSettle();
   return repo;
 }
+
+var balanceLoads = 0;
 
 void main() {
   group('AddIncomeScreen', () {
@@ -156,6 +159,17 @@ void main() {
           incomeListProvider('f1').overrideWith((ref) async => rows),
           memberNamesProvider.overrideWith((ref) async => {'u2': 'Asha'}),
           currentUserIdProvider.overrideWithValue('u1'),
+          monthBalanceProvider.overrideWith((ref, key) async {
+            balanceLoads++;
+            return const MonthBalance(
+              income: 0,
+              spent: 0,
+              balance: 0,
+              saved: true,
+              incomeCount: 0,
+              expenseCount: 0,
+            );
+          }),
         ],
         child: MaterialApp.router(routerConfig: router),
       ));
@@ -205,6 +219,35 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       expect(repo.deleted, ['i1']);
+    });
+
+    testWidgets('leaving before the delete runs still refreshes the totals',
+        (tester) async {
+      final repo = await pumpList(tester, rows);
+      var loads = 0;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(IncomeScreen)),
+      );
+      final sub = container.listen(
+        monthBalanceProvider((familyId: 'f1', month: today)),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+      await tester.pumpAndSettle();
+      loads = balanceLoads;
+
+      await tester.drag(find.text('Salary'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      GoRouter.of(tester.element(find.byType(IncomeScreen))).go('/income/new');
+      await tester.pumpAndSettle();
+      expect(find.byType(IncomeScreen), findsNothing);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(repo.deleted, ['i1']);
+      expect(balanceLoads, loads + 1);
     });
 
     testWidgets('empty list says so', (tester) async {

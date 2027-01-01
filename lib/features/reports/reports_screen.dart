@@ -71,6 +71,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         'category': ?categoryId,
         'from': d(DateTime(month.year, month.month, 1)),
         'to': d(DateTime(month.year, month.month + 1, 0)),
+        // The same address twice would keep filters the user has since cleared.
+        'at': '${DateTime.now().microsecondsSinceEpoch}',
       },
     );
     context.go(uri.toString());

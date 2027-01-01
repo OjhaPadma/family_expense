@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:family_expense/features/auth/auth_repository.dart';
 import 'package:family_expense/features/expense/category_repository.dart';
 import 'package:family_expense/features/expense/expense.dart';
@@ -244,5 +246,44 @@ void main() {
     expect(find.text('Category (1)'), findsOneWidget);
     expect(find.text('1 Dec – 31 Dec'), findsOneWidget);
     expect(find.text('No transactions match your filters.'), findsOneWidget);
+  });
+
+  testWidgets('Load more keeps the list while the next page loads',
+      (tester) async {
+    final next = Completer<List<Expense>>();
+    final rows = [
+      for (var i = 0; i < HistoryQuery.pageSize; i++)
+        _e('$i', 'u1', 'c1', 1, 'Row $i', today),
+    ];
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, _) => const HistoryScreen(familyId: 'f1', currency: 'INR'),
+      ),
+    ]);
+    tester.view.physicalSize = const Size(800, 8000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        historyProvider.overrideWith(
+          (ref, q) async =>
+              q.limit > HistoryQuery.pageSize ? await next.future : rows,
+        ),
+        categoriesProvider('f1').overrideWith((ref) async => []),
+        memberNamesProvider.overrideWith((ref) async => {}),
+        currentUserIdProvider.overrideWithValue('u1'),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Load more'));
+    await tester.pump();
+    expect(find.text('Row 0'), findsOneWidget);
+
+    next.complete([...rows, _e('x', 'u1', 'c1', 1, 'Extra', today)]);
+    await tester.pumpAndSettle();
+    expect(find.text('Extra'), findsOneWidget);
   });
 }

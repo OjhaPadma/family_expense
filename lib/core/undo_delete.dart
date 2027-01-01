@@ -30,6 +30,7 @@ Future<bool> confirmDeleteDialog(
 /// Shows "[deletedText]" with Undo for 5 seconds, then runs [delete] unless the
 /// user tapped Undo. The caller hides the row first; [onUndo] brings it back,
 /// and so does a failed delete (after a message built from [failureText]).
+/// [onDeleted] runs even after the screen is gone, so it must not assume one.
 /// If the app closes inside the window, nothing is deleted.
 void deleteAfterUndoWindow(
   ScaffoldMessengerState messenger, {
@@ -60,7 +61,7 @@ void deleteAfterUndoWindow(
         }
         try {
           await delete();
-          if (isMounted()) onDeleted();
+          onDeleted(); // even if the screen is gone
         } catch (e) {
           if (!isMounted()) return;
           onUndo();

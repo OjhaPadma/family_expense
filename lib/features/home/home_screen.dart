@@ -92,11 +92,30 @@ class _DashboardState extends ConsumerState<_Dashboard>
   @override
   Widget build(BuildContext context) {
     // The feed is live, the totals are not: reload them when the feed changes.
-    ref.listen(expensesProvider(familyId), (_, _) {
+    ref.listen(expensesProvider(familyId), (_, next) {
+      ref.invalidate(historyProvider);
+      // 8: someone who joined since the names were read.
+      final names = ref.read(memberNamesProvider).value;
+      if (names != null &&
+          (next.value?.any((r) => !names.containsKey(r['user_id'])) ?? false)) {
+        ref.invalidate(memberNamesProvider);
+        ref.invalidate(familyMembersProvider);
+      }
       ref.invalidate(monthBalanceProvider);
       ref.invalidate(budgetStatusProvider);
     });
-    final feed = ref.watch(expensesProvider(familyId));
+    ref.watch(expensesProvider(familyId)); // keeps the live feed on
+    // Asks for spare rows, so hiding a deleted one still leaves enough.
+    final month = ref.watch(
+      historyProvider(
+        HistoryQuery(
+          familyId: familyId,
+          from: _month,
+          to: DateTime(_month.year, _month.month + 1, 0),
+          limit: recentCount * 2,
+        ),
+      ),
+    );
     final key = (familyId: familyId, month: _month);
     final balance = ref.watch(monthBalanceProvider(key));
     final budget = ref.watch(budgetStatusProvider(key));
@@ -106,6 +125,7 @@ class _DashboardState extends ConsumerState<_Dashboard>
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(expensesProvider(familyId));
+        ref.invalidate(historyProvider);
         ref.invalidate(monthBalanceProvider);
         ref.invalidate(budgetStatusProvider);
         ref.invalidate(memberNamesProvider);
@@ -178,7 +198,7 @@ class _DashboardState extends ConsumerState<_Dashboard>
               ),
             ],
           ),
-          ..._recent(context, feed),
+          ..._recent(context, month, monthName, isCurrentMonth),
         ],
       ),
     );
@@ -186,9 +206,11 @@ class _DashboardState extends ConsumerState<_Dashboard>
 
   List<Widget> _recent(
     BuildContext context,
-    AsyncValue<List<Map<String, dynamic>>> feed,
+    AsyncValue<List<Expense>> month,
+    String monthName,
+    bool isCurrentMonth,
   ) {
-    return feed.when(
+    return month.when(
       loading: () => const [
         Padding(
           padding: EdgeInsets.all(24),
@@ -198,7 +220,10 @@ class _DashboardState extends ConsumerState<_Dashboard>
       error: (_, _) => [
         _Retry(
           message: 'Could not load expenses.',
-          onRetry: () => ref.invalidate(expensesProvider(familyId)),
+          onRetry: () {
+            ref.invalidate(expensesProvider(familyId)); // and the live feed
+            ref.invalidate(historyProvider);
+          },
         ),
       ],
       data: (rows) {
@@ -212,7 +237,7 @@ class _DashboardState extends ConsumerState<_Dashboard>
                     const Icon(Icons.receipt_long, size: 48),
                     const SizedBox(height: 12),
                     Text(
-                      'No expenses yet.',
+                      'No expenses in $monthName.',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
@@ -222,12 +247,14 @@ class _DashboardState extends ConsumerState<_Dashboard>
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: () => openAddExpense(context, ref),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add your first expense'),
-                    ),
+                    if (isCurrentMonth) ...[
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => openAddExpense(context, ref),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add expense'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -243,7 +270,6 @@ class _DashboardState extends ConsumerState<_Dashboard>
         };
         final me = ref.watch(currentUserIdProvider);
         final recent = rows
-            .map(Expense.fromMap)
             .where((e) => !hidden.contains(e.id))
             .take(recentCount)
             .toList();
